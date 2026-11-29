@@ -6,11 +6,31 @@
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "android": {
-      "package": "com.golflash.info"
+      "package": "com.golflash.info",
+      "icon": "./assets/icon.png",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#101710"
+      },
+      "versionCode": 2
     },
     "plugins": [
       "expo-font",
       "expo-video"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "2ea004e7-b951-4517-94a6-3a28f16f55b5"
+      }
+    },
+    "owner": "johan132",
+    "icon": "./assets/icon.png",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/2ea004e7-b951-4517-94a6-3a28f16f55b5"
+    },
+    "ios": {}
   }
 }
