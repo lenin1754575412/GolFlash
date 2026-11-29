@@ -1,5 +1,10 @@
 // GOLFLASH_GLOBAL_THEME
 import { useGolTheme, gfStyle, gfColor, gfColors } from "./services/globalTheme";
+import TeamLogo from './components/TeamLogo';
+import { isLive, scoreText, matchState, publishedText } from './features/matches/matchPresentation';
+import { MAIN_NAVIGATION as NAV } from './navigation/mainNavigation';
+import { APP_COLORS as C } from './theme/palette';
+import { openExternalLink as openPage } from './utils/openExternalLink';
 import WorldFootballPicker from './components/WorldFootballPicker';
 import { PlayerAvatar } from './components/MatchAdvanced';
 import GoalAlerts from './components/GoalAlerts';
@@ -12,7 +17,7 @@ import { MotionView, MotionPressable, MotionScore, LivePulse, MotionDrawer } fro
 import MatchAdvanced from './components/MatchAdvanced';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Alert, AppState, Image, Linking, Modal, Pressable,
+  ActivityIndicator, Alert, AppState, Image, Modal, Pressable,
   RefreshControl, ScrollView, StyleSheet, Text, TextInput, View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -24,60 +29,9 @@ import { dayFromOffset, getMatches, matchDayText, matchHour, peruKey } from './s
 import { getNews } from './services/news';
 import { getTeamPlayers, type Player } from './services/players';
 
-const C = {
-  bg: '#1F1F1F', surface: '#303030', card: '#303030', raised: '#393939',
-  line: '#414141', white: '#F2F2F2', subtle: '#ABABAB', green: '#4AAE39',
-  red: '#EE6868', shade: 'rgba(0,0,0,0.68)',
-};
 const FAVORITES_KEY = '@golflash/matches/favs-v2';
 const NEWS_CACHE_KEY = '@golflash/articles/cache-v2';
 const MATCH_CACHE_PREFIX = '@golflash/matches/day-v2-';
-
-type IconName = keyof typeof Ionicons.glyphMap;
-const NAV: { label: Section; icon: IconName; onIcon: IconName }[] = [
-  { label: 'Partidos', icon: 'grid-outline', onIcon: 'grid' },
-  { label: 'Favorito', icon: 'star-outline', onIcon: 'star' },
-  { label: 'Explorar', icon: 'radio-button-on-outline', onIcon: 'radio-button-on' },
-  { label: 'Fichaje', icon: 'swap-horizontal-outline', onIcon: 'swap-horizontal' },
-  { label: 'Noticia', icon: 'newspaper-outline', onIcon: 'newspaper' },
-];
-
-function isLive(m: Match): boolean { return m.status === 'live'; }
-function scoreText(m: Match): string {
-  if (m.status === 'scheduled' || m.status === 'postponed') return 'VS';
-  if (m.homeScore == null || m.awayScore == null) return 'VS';
-  return `${m.homeScore} - ${m.awayScore}`;
-}
-function matchState(m: Match): string {
-  if (isLive(m)) return m.minute || 'EN VIVO';
-  if (m.status === 'finished') return 'FINAL';
-  if (m.status === 'postponed') return 'APLAZADO';
-  return matchHour(m.date);
-}
-function publishedText(value?: string): string {
-  if (!value) return 'Fecha no indicada';
-  try {
-    return new Intl.DateTimeFormat('es-PE', {
-      timeZone: 'America/Lima', day: '2-digit', month: 'short', year: 'numeric',
-    }).format(new Date(value));
-  } catch { return value; }
-}
-async function openPage(url?: string) {
-  if (!url || !/^https:\/\//i.test(url)) {
-    Alert.alert('Enlace no disponible', 'Esta fuente no proporcionó un enlace válido.');
-    return;
-  }
-  try { await Linking.openURL(url); }
-  catch { Alert.alert('No se pudo abrir', 'Comprueba tu conexión e inténtalo de nuevo.'); }
-}
-
-function Logo({ url, size = 32 }: { url?: string; size?: number }) {
-  const gfDark = useGolTheme();
-
-  return url && /^https:\/\//.test(url)
-    ? <Image source={{ uri: url }} style={gfStyle({ width: size, height: size }, gfDark)} resizeMode="contain" />
-    : <View style={gfStyle([styles.emptyLogo, { width: size, height: size }], gfDark)}><Ionicons name="shield-outline" size={size * .62} color={gfColor(C.subtle, gfDark, "text")} /></View>;
-}
 
 export default function App() {
   const gfDark = useGolTheme();
@@ -433,9 +387,9 @@ export default function App() {
             <Text style={gfStyle(styles.secondaryLabel, gfDark)}>{selected.league}</Text>
             <Text style={gfStyle([styles.detailStatus, isLive(selected) && { color: C.red }], gfDark)}>{matchState(selected)}</Text>
             <View style={gfStyle(styles.detailTeamsRow, gfDark)}>
-              <View style={gfStyle(styles.detailTeam, gfDark)}><Logo url={selected.homeLogo} size={56} /><Text style={gfStyle(styles.detailTeamText, gfDark)}>{selected.home}</Text></View>
+              <View style={gfStyle(styles.detailTeam, gfDark)}><TeamLogo url={selected.homeLogo} size={56} /><Text style={gfStyle(styles.detailTeamText, gfDark)}>{selected.home}</Text></View>
               <MotionScore style={gfStyle(styles.detailScore, gfDark)} value={scoreText(selected)} />
-              <View style={gfStyle(styles.detailTeam, gfDark)}><Logo url={selected.awayLogo} size={56} /><Text style={gfStyle(styles.detailTeamText, gfDark)}>{selected.away}</Text></View>
+              <View style={gfStyle(styles.detailTeam, gfDark)}><TeamLogo url={selected.awayLogo} size={56} /><Text style={gfStyle(styles.detailTeamText, gfDark)}>{selected.away}</Text></View>
             </View>
             {selected.source === 'ESPN' ? (
               <View style={gfStyle({ flexDirection: 'row', gap: 10, marginVertical: 12 }, gfDark)}>
@@ -577,7 +531,7 @@ export default function App() {
                   </View>
                   <View style={gfStyle(styles.matchBody, gfDark)}>
                     <View style={gfStyle(styles.matchTeam, gfDark)}>
-                      <Logo url={match.homeLogo} size={40} />
+                      <TeamLogo url={match.homeLogo} size={40} />
                       <Text numberOfLines={2} style={gfStyle(styles.matchTeamName, gfDark)}>{match.home}</Text>
                     </View>
                     <View style={gfStyle(styles.scoreCenter, gfDark)}>
@@ -585,7 +539,7 @@ export default function App() {
                       {isLive(match) ? <LivePulse style={gfStyle(styles.liveText, gfDark)} /> : null}
                     </View>
                     <View style={gfStyle(styles.matchTeam, gfDark)}>
-                      <Logo url={match.awayLogo} size={40} />
+                      <TeamLogo url={match.awayLogo} size={40} />
                       <Text numberOfLines={2} style={gfStyle(styles.matchTeamName, gfDark)}>{match.away}</Text>
                     </View>
                   </View>
