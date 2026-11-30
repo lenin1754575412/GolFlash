@@ -1,3 +1,4 @@
+import { shareGolFlash } from '../services/shareApk';
 import React, { useEffect, useState } from 'react';
 
 import {
@@ -8,7 +9,6 @@ import {
   ScrollView,
   Modal,
   Alert,
-  Share,
   Linking,
   Switch,
   ActivityIndicator,
@@ -352,15 +352,7 @@ export default function ToolsCenter({
   }
 
   async function shareApp() {
-    try {
-      await Share.share({
-        message:
-          'Conoce GolFlash Sports, resultados y deportes. ' +
-          REPO,
-      });
-    } catch {
-      Alert.alert('GolFlash', 'No se pudo compartir.');
-    }
+    await shareGolFlash();
   }
 
   function resetQuiz() {
@@ -556,7 +548,7 @@ export default function ToolsCenter({
         {row(
           'share-social-outline',
           'Compartir GolFlash',
-          'Enviar el enlace de GitHub',
+          'Compartir archivo APK',
           shareApp
         )}
 

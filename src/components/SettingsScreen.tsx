@@ -36,7 +36,7 @@ type Props = {
 const languages = [
   ['es', 'Español'],
   ['en', 'English'],
-  ['pt', 'Português'],
+  ['pt', 'PortuguÃªs'],
 ];
 
 const zones = [
@@ -95,18 +95,18 @@ const translations = {
     cancel: 'Cancel',
   },
   pt: {
-    settings: 'Configurações',
-    preferences: 'PREFERÊNCIAS',
-    refresh: 'Atualização automática',
+    settings: 'ConfiguraÃ§Ãµes',
+    preferences: 'PREFERÃŠNCIAS',
+    refresh: 'AtualizaÃ§Ã£o automática',
     interval: 'Resultados a cada 30 segundos',
     language: 'Idioma',
     timezone: 'Fuso horário',
-    appearance: 'Aparência',
+    appearance: 'AparÃªncia',
     light: 'Modo claro',
     dark: 'Modo escuro',
     system: 'Automático',
-    version: 'Versão',
-    information: 'INFORMAÇÕES DO APLICATIVO',
+    version: 'VersÃ£o',
+    information: 'INFORMAÃ‡Ã•ES DO APLICATIVO',
     storage: 'Armazenamento local',
     sources: 'Fontes esportivas',
     technology: 'Tecnologia',
@@ -401,20 +401,7 @@ export default function SettingsScreen({
               'ESPN / TheSportsDB'
             )}
 
-            {item(
-              'code-slash-outline',
-              t.technology,
-              'React Native / Expo / TypeScript'
-            )}
 
-            {item(
-              'logo-github',
-              t.repository,
-              'GitHub',
-              () => Linking.openURL(
-                'https://github.com/lenin1754575412/GolFlash'
-              ).catch(() => Alert.alert('GolFlash', 'Error'))
-            )}
           </View>
         
 <LegalLinks dark={dark} />

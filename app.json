@@ -2,15 +2,48 @@
   "expo": {
     "name": "GolFlash",
     "slug": "golflash",
-    "version": "1.1.0",
+    "version": "1.3.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "android": {
-      "package": "com.golflash.info"
+      "package": "com.golflash.info",
+      "icon": "./assets/icon.png",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#101710"
+      },
+      "versionCode": 4
     },
     "plugins": [
       "expo-font",
-      "expo-video"
-    ]
+      "expo-video",
+      [
+        "expo-notifications",
+        {
+          "color": "#83E442",
+          "defaultChannel": "golflash-favorites"
+        }
+      ],
+      "expo-sharing"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "2ea004e7-b951-4517-94a6-3a28f16f55b5"
+      }
+    },
+    "owner": "johan132",
+    "icon": "./assets/icon.png",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/2ea004e7-b951-4517-94a6-3a28f16f55b5"
+    },
+    "ios": {},
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/icon.png"
+    }
   }
 }

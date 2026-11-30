@@ -1,215 +1,345 @@
-// GOLFLASH_GLOBAL_THEME
-import { useGolTheme, gfStyle, gfColor, gfColors } from "../services/globalTheme";
 import React, { useState } from 'react';
 
 import {
   View,
   Text,
   Pressable,
-  StyleSheet,
   ActivityIndicator,
+  StyleSheet,
+  useWindowDimensions,
+  Linking,
+  Alert,
 } from 'react-native';
 
 import { WebView } from 'react-native-webview';
 import { Ionicons } from '@expo/vector-icons';
 
+import {
+  useGolTheme,
+  gfStyle,
+  gfColor,
+} from '../services/globalTheme';
+
 const WEBSITE = 'https://futbol-libre.com/';
 
-export default function TVPlayer() {
-  const gfDark = useGolTheme();
+const channels = [
+  { name: 'UEFA TV', url: 'https://www.uefa.tv/' },
+  { name: 'FIFA', url: 'https://www.youtube.com/@fifa' },
+  { name: 'L1 MAX', url: 'https://www.l1max.com/es' },
+];
 
+export default function TVPlayer() {
+
+  const dark = useGolTheme();
+
+  const { height } = useWindowDimensions();
 
   const [opened, setOpened] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [reload, setReload] = useState(0);
 
-  return (
-    <View style={gfStyle(s.card, gfDark)}>
+  function retry() {
+    setFailed(false);
+    setReload(n => n + 1);
+  }
 
-      <View style={gfStyle(s.header, gfDark)}>
+  return (
+
+    <View style={gfStyle(s.card, dark)}>
+
+      <View style={s.header}>
+
         <Ionicons
           name="tv-outline"
-          size={25}
-          color={gfColor("#8BDD4B", gfDark, "text")}
+          size={28}
+          color="#83E442"
         />
 
-        <Text style={gfStyle(s.title, gfDark)}>
+        <Text style={gfStyle(s.title, dark)}>
           GOLFLASH WEB TV
         </Text>
 
-        <Pressable
-          onPress={() => setReload(n => n + 1)}
-        >
+        <Pressable onPress={retry}>
           <Ionicons
             name="refresh-outline"
-            color={gfColor("#8BDD4B", gfDark, "text")}
-            size={25}
+            size={26}
+            color="#83E442"
           />
         </Pressable>
+
       </View>
 
-      {opened ? (
+      {!opened ? (
+
+        <Pressable
+          style={s.button}
+          onPress={() => {
+            retry();
+            setOpened(true);
+          }}
+        >
+
+          <Ionicons
+            name="play-circle-outline"
+            size={30}
+            color="#101810"
+          />
+
+          <Text style={s.buttonText}>
+            ABRIR FUTBOL LIBRE
+          </Text>
+
+        </Pressable>
+
+      ) : (
+
         <>
-          <View style={gfStyle(s.browser, gfDark)}>
-            <WebView<{}>
-              key={reload}
-              source={{ uri: WEBSITE }}
-              javaScriptEnabled={true}
-              domStorageEnabled={true}
-              allowsFullscreenVideo={true}
-              allowsInlineMediaPlayback={true}
-              startInLoadingState={true}
-              nestedScrollEnabled={true}
-              mixedContentMode="never"
-              allowFileAccess={false}
-              originWhitelist={['https://*']}
-              style={gfStyle({ flex: 1 }, gfDark)}
-              renderLoading={() => (
-                <View style={gfStyle(s.loading, gfDark)}>
-                  <ActivityIndicator
-                    size="large"
-                    color={gfColor("#8BDD4B", gfDark, "text")}
-                  />
-                  <Text style={gfStyle(s.muted, gfDark)}>
-                    Cargando página...
-                  </Text>
-                </View>
-              )}
-              renderError={() => (
-                <View style={gfStyle(s.loading, gfDark)}>
-                  <Ionicons
-                    name="cloud-offline-outline"
-                    size={45}
-                    color={gfColor("#8BDD4B", gfDark, "text")}
-                  />
 
-                  <Text style={gfStyle(s.white, gfDark)}>
-                    Página no disponible
-                  </Text>
+          <View style={[
+            s.browser,
+            {
+              height: Math.max(
+                320,
+                Math.min(height * 0.68, 700)
+              )
+            }
+          ]}>
 
-                  <Pressable
-                    onPress={() => setReload(n => n + 1)}
-                  >
-                    <Text style={gfStyle(s.green, gfDark)}>
-                      Reintentar
+            {failed ? (
+
+              <View style={s.center}>
+
+                <Ionicons
+                  name="cloud-offline-outline"
+                  size={48}
+                  color="#83E442"
+                />
+
+                <Text style={s.white}>
+                  Pagina no disponible
+                </Text>
+
+                <Text style={s.muted}>
+                  Comprueba tu conexion a Internet.
+                </Text>
+
+                <Pressable
+                  style={s.button}
+                  onPress={retry}
+                >
+                  <Text style={s.buttonText}>
+                    REINTENTAR
+                  </Text>
+                </Pressable>
+
+              </View>
+
+            ) : (
+
+              <WebView<{}>
+
+                key={reload}
+
+                source={{ uri: WEBSITE }}
+
+                style={{ flex: 1 }}
+
+                javaScriptEnabled={true}
+
+                domStorageEnabled={true}
+
+                allowsFullscreenVideo={true}
+
+                allowsInlineMediaPlayback={true}
+
+                mediaPlaybackRequiresUserAction={true}
+
+                startInLoadingState={true}
+
+                nestedScrollEnabled={true}
+
+                mixedContentMode="never"
+
+                allowFileAccess={false}
+
+                originWhitelist={['*']}
+
+                onShouldStartLoadWithRequest={request =>
+                  request.url.startsWith('https://') ||
+                  request.url === 'about:blank'
+                }
+
+                setSupportMultipleWindows={true}
+
+                onOpenWindow={() => {
+                  // No abrir ventanas emergentes externas.
+                }}
+
+                onError={() => setFailed(true)}
+
+                renderLoading={() => (
+
+                  <View style={s.center}>
+
+                    <ActivityIndicator
+                      size="large"
+                      color="#83E442"
+                    />
+
+                    <Text style={s.muted}>
+                      Cargando GolFlash TV...
                     </Text>
-                  </Pressable>
-                </View>
-              )}
-            />
+
+                  </View>
+
+                )}
+
+              />
+
+            )}
+
           </View>
 
           <Pressable
-            style={gfStyle(s.button, gfDark)}
+            style={s.button}
             onPress={() => setOpened(false)}
           >
-            <Text style={gfStyle(s.buttonText, gfDark)}>
-              CERRAR PÁGINA
+            <Text style={s.buttonText}>
+              CERRAR PAGINA
             </Text>
           </Pressable>
+
         </>
-      ) : (
-        <>
-          <View style={gfStyle(s.empty, gfDark)}>
-            <Ionicons
-              name="tv-outline"
-              size={65}
-              color={gfColor("#8BDD4B", gfDark, "text")}
-            />
 
-            <Text style={gfStyle(s.white, gfDark)}>
-              Centro deportivo
-            </Text>
-
-            <Text style={gfStyle(s.muted, gfDark)}>
-              Navegador integrado de GolFlash
-            </Text>
-          </View>
-
-          <Pressable
-            style={gfStyle(s.button, gfDark)}
-            onPress={() => setOpened(true)}
-          >
-            <Ionicons
-              name="play-circle"
-              size={25}
-              color={gfColor("#101810", gfDark, "text")}
-            />
-
-            <Text style={gfStyle(s.buttonText, gfDark)}>
-              ABRIR PÁGINA
-            </Text>
-          </Pressable>
-        </>
       )}
+
+      <Text style={gfStyle(s.subtitle, dark)}>
+        PLATAFORMAS OFICIALES
+      </Text>
+
+      {channels.map(channel => (
+
+        <Pressable
+          key={channel.name}
+          style={gfStyle(s.channel, dark)}
+          onPress={() =>
+            Linking.openURL(channel.url).catch(() =>
+              Alert.alert('GolFlash', 'Pagina no disponible')
+            )
+          }
+        >
+
+          <Ionicons
+            name="play-circle-outline"
+            size={27}
+            color="#83E442"
+          />
+
+          <Text style={gfStyle(s.name, dark)}>
+            {channel.name}
+          </Text>
+
+          <Ionicons
+            name="open-outline"
+            size={20}
+            color="#83E442"
+          />
+
+        </Pressable>
+
+      ))}
 
     </View>
   );
 }
 
 const s = StyleSheet.create({
+
   card: {
     backgroundColor: '#151D18',
-    padding: 14,
     borderRadius: 18,
-    marginBottom: 20,
+    padding: 14,
     gap: 15,
+    marginBottom: 20,
   },
+
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
   },
+
   title: {
     flex: 1,
-    color: '#8BDD4B',
-    fontSize: 16,
-    fontWeight: '800',
+    color: '#83E442',
+    fontSize: 18,
+    fontWeight: '900',
   },
+
+  subtitle: {
+    color: '#83E442',
+    fontSize: 13,
+    fontWeight: '800',
+    marginTop: 10,
+  },
+
   browser: {
-    height: 580,
-    backgroundColor: '#000000',
-    borderRadius: 12,
+    width: '100%',
+    backgroundColor: '#080F0A',
+    borderRadius: 14,
     overflow: 'hidden',
   },
-  loading: {
+
+  center: {
     flex: 1,
-    backgroundColor: '#090D0A',
     alignItems: 'center',
     justifyContent: 'center',
+    padding: 20,
     gap: 15,
   },
-  empty: {
-    height: 220,
-    backgroundColor: '#090D0A',
-    borderRadius: 14,
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 14,
-  },
-  white: {
-    color: '#FFFFFF',
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  muted: {
-    color: '#999999',
-    fontSize: 13,
-  },
-  green: {
-    color: '#8BDD4B',
-    fontWeight: '700',
-  },
+
   button: {
     backgroundColor: '#8BDD4B',
-    borderRadius: 12,
-    padding: 16,
+    borderRadius: 13,
+    padding: 15,
     flexDirection: 'row',
-    alignItems: 'center',
     justifyContent: 'center',
+    alignItems: 'center',
     gap: 10,
   },
+
   buttonText: {
     color: '#101810',
     fontWeight: '800',
+    fontSize: 14,
   },
+
+  white: {
+    color: '#FFFFFF',
+    fontSize: 18,
+    fontWeight: '700',
+  },
+
+  muted: {
+    color: '#BBBBBB',
+    textAlign: 'center',
+    fontSize: 13,
+  },
+
+  channel: {
+    backgroundColor: '#263029',
+    padding: 14,
+    borderRadius: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+
+  name: {
+    flex: 1,
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '700',
+  },
+
 });
