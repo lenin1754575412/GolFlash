@@ -2,7 +2,7 @@
   "expo": {
     "name": "GolFlash",
     "slug": "golflash",
-    "version": "1.2.0",
+    "version": "1.3.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "android": {
@@ -12,7 +12,7 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#101710"
       },
-      "versionCode": 3
+      "versionCode": 4
     },
     "plugins": [
       "expo-font",
@@ -23,7 +23,8 @@
           "color": "#83E442",
           "defaultChannel": "golflash-favorites"
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "extra": {
       "eas": {

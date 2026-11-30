@@ -1,6 +1,6 @@
-import React from 'react';
+import { getNews } from '../services/news';
 import { useEffect, useRef } from 'react';
-import { Platform, View, Text, Pressable, Alert, Linking } from 'react-native';
+import { Platform } from 'react-native';
 import * as N from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -330,8 +330,176 @@ async function checkFavorites(
   return output;
 }
 
+
+const NEWS_CHANNEL = 'golflash-news';
+const NEWS_STORAGE = '@golflash/news-notified-v1';
+
+let newsBusy = false;
+
+async function notifyNews(
+  isActive: () => boolean
+) {
+
+  if (Platform.OS === 'web' || newsBusy) return;
+
+  newsBusy = true;
+
+  try {
+
+    if (!(await permission(true))) return;
+
+    if (Platform.OS === 'android') {
+
+      await N.setNotificationChannelAsync(
+        NEWS_CHANNEL,
+        {
+          name: 'Noticias deportivas',
+          importance: N.AndroidImportance.HIGH,
+          sound: 'default',
+          vibrationPattern: [0, 250, 150, 250],
+          lightColor: '#83E442',
+        }
+      );
+    }
+
+    const result = await getNews();
+
+    if (!isActive()) return;
+
+    if (!result.articles.length) return;
+
+    const stored = await AsyncStorage.getItem(
+      NEWS_STORAGE
+    );
+
+    // Primera consulta: registrar noticias anteriores
+    // sin enviar notificaciones antiguas.
+
+    if (!stored) {
+
+      await AsyncStorage.setItem(
+        NEWS_STORAGE,
+        JSON.stringify({
+          since: Date.now(),
+          ids: result.articles.map(a => a.id),
+        })
+      );
+
+      return;
+    }
+
+    const saved = JSON.parse(stored) as {
+      since: number;
+      ids: string[];
+    };
+
+    const seen = new Set(saved.ids);
+
+    const cutoff = Math.max(
+      saved.since,
+      Date.now() - 24 * 60 * 60 * 1000
+    );
+
+    const fresh = result.articles.filter(article => {
+
+      const published = Date.parse(
+        article.published || ''
+      );
+
+      return (
+        !seen.has(article.id) &&
+        Number.isFinite(published) &&
+        published > cutoff
+      );
+    });
+
+    if (!fresh.length || !isActive()) return;
+
+    const trigger = Platform.OS === 'android'
+      ? { channelId: NEWS_CHANNEL }
+      : null;
+
+    if (fresh.length > 5) {
+
+      await N.scheduleNotificationAsync({
+        content: {
+          title: 'GolFlash - Nuevas noticias',
+          body: fresh[0].title +
+            ' | ' + fresh.length +
+            ' novedades deportivas',
+          sound: 'default',
+          data: {
+            golflashNews: true,
+          },
+        },
+        trigger,
+      });
+
+      fresh.forEach(a => seen.add(a.id));
+
+    } else {
+
+      for (const article of fresh) {
+
+        if (!isActive()) break;
+
+        await N.scheduleNotificationAsync({
+
+          content: {
+            title: article.isTransfer
+              ? 'GolFlash - Fichajes'
+              : 'GolFlash - Nueva noticia',
+
+            body: article.title,
+
+            sound: 'default',
+
+            data: {
+              golflashNews: true,
+              articleId: article.id,
+            },
+          },
+
+          trigger,
+
+        });
+
+        seen.add(article.id);
+
+        await AsyncStorage.setItem(
+          NEWS_STORAGE,
+          JSON.stringify({
+            since: saved.since,
+            ids: [...seen].slice(-600),
+          })
+        );
+      }
+    }
+
+    await AsyncStorage.setItem(
+      NEWS_STORAGE,
+      JSON.stringify({
+        since: saved.since,
+        ids: [...seen].slice(-600),
+      })
+    );
+
+  } catch (error) {
+
+    console.warn(
+      'GolFlash noticias:',
+      error
+    );
+
+  } finally {
+
+    newsBusy = false;
+
+  }
+}
+
 type Props = {
-  testVisible?: boolean;
+  onOpenNews: () => void;
   favorites: Match[];
   ready: boolean;
   active: boolean;
@@ -379,6 +547,12 @@ export default function FavoriteNotifications(
 
       const data =
         response.notification.request.content.data;
+
+      if (data?.golflashNews === true) {
+        latest.current.onOpenNews();
+        N.clearLastNotificationResponse();
+        return;
+      }
 
       if (!data || !data.golflashFavorite) return;
 
@@ -460,93 +634,34 @@ export default function FavoriteNotifications(
   }, [props.ready, props.active]);
 
   
-  // GOLFLASH_NOTIFICATION_TEST
 
-  async function testNotification() {
+  useEffect(() => {
 
-    try {
+    if (
+      !props.ready ||
+      !props.active ||
+      Platform.OS === 'web'
+    ) return;
 
-      if (!(await permission(true))) {
+    let stopped = false;
 
-        Alert.alert(
-          'Activar notificaciones',
-          'Permite las notificaciones de GolFlash.',
-          [
-            { text: 'Cancelar' },
-            {
-              text: 'Configuracion',
-              onPress: () => Linking.openSettings(),
-            },
-          ]
-        );
+    const refresh = () => {
+      void notifyNews(() => !stopped);
+    };
 
-        return;
-      }
+    refresh();
 
-      await N.scheduleNotificationAsync({
+    const timer = setInterval(
+      refresh,
+      120000
+    );
 
-        content: {
-          title: 'GolFlash - Notificaciones activas',
-          body: 'Recibiras avisos de tus partidos favoritos.',
-          sound: 'default',
-        },
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
 
-        trigger: Platform.OS === 'android'
-          ? { channelId: CHANNEL }
-          : null,
+  }, [props.ready, props.active]);
 
-      });
-
-    } catch (error) {
-
-      Alert.alert(
-        'No se pudo enviar',
-        'Prueba desde el APK de GolFlash y revisa los permisos. ' +
-        String(error)
-      );
-
-    }
-  }
-
-  if (!props.testVisible) return null;
-
-  return (
-
-    <View style={{
-      paddingHorizontal: 15,
-      paddingVertical: 8,
-    }}>
-
-      <Pressable
-        onPress={testNotification}
-        style={{
-          backgroundColor: '#263B25',
-          borderColor: '#65B845',
-          borderWidth: 1,
-          borderRadius: 14,
-          padding: 15,
-          alignItems: 'center',
-        }}
-      >
-
-        <Text style={{
-          color: '#A1E779',
-          fontSize: 15,
-          fontWeight: '800',
-        }}>
-          Probar notificaciones
-        </Text>
-
-        <Text style={{
-          color: '#DDDDDD',
-          fontSize: 12,
-          marginTop: 5,
-        }}>
-          Enviar una notificacion a tu telefono
-        </Text>
-
-      </Pressable>
-
-    </View>
-  );
+  return null;
 }

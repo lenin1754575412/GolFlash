@@ -177,6 +177,7 @@ export default function App() {
           setCached(true);
           setSource(String(parsed.source || 'ESPN'));
           setLastUpdated(String(parsed.updated || ''));
+          setLoading(false);
         }
       } else {
         setMatches([]);
@@ -323,7 +324,7 @@ export default function App() {
     return day === 'DIRECTO' ? direct : !direct && offset === (day === 'AYER' ? -1 : day === 'MAÑANA' ? 1 : 0);
   }
 
-  const articleHeader = section === 'Fichaje' ? 'Mercado de fichajes' : 'Ãšltimas noticias';
+  const articleHeader = section === 'Fichaje' ? 'Mercado de fichajes' : 'Últimas noticias';
   const visibleDay = direct ? 'DIRECTO' : offset === -1 ? 'AYER' : offset === 0 ? 'HOY' : offset === 1 ? 'MAÑANA' : matchDayText(`${matchDate}T12:00:00Z`);
 
   return (
@@ -350,7 +351,7 @@ export default function App() {
 
       
       <FavoriteNotifications
-        testVisible={section === 'Favorito'}
+        onOpenNews={() => { setAbout(false); navigate('Noticia'); }}
         favorites={favorites}
         ready={ready}
         active={appActive}
