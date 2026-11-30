@@ -1,3 +1,4 @@
+import FavoriteNotifications from './components/FavoriteNotifications';
 // GOLFLASH_GLOBAL_THEME
 import { useGolTheme, gfStyle, gfColor, gfColors } from "./services/globalTheme";
 import TeamLogo from './components/TeamLogo';
@@ -348,6 +349,35 @@ export default function App() {
       </View>
 
       
+      <FavoriteNotifications
+        testVisible={section === 'Favorito'}
+        favorites={favorites}
+        ready={ready}
+        active={appActive}
+        onOpen={match => {
+          setDrawer(false);
+          setAbout(false);
+          setDirect(false);
+          setSearch('');
+          setLeague('TODAS');
+          setSection('Favorito');
+          setDayChoice(peruKey(new Date(match.date)));
+          setSelected(match);
+        }}
+        onFresh={fresh => {
+          const byId = new Map(
+            fresh.map(match => [match.id, match])
+          );
+          setFavorites(old =>
+            old.map(match =>
+              byId.get(match.id) || match
+            )
+          );
+          setSelected(old =>
+            old ? byId.get(old.id) || old : null
+          );
+        }}
+      />
       <GoalAlerts
         matches={matches}
         currentDay={matchDate === dayFromOffset(0)}
