@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "798067746281",
+    "project_id": "golflash-b7095",
+    "storage_bucket": "golflash-b7095.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:798067746281:android:e053dc00f79d86050e1778",
+        "android_client_info": {
+          "package_name": "com.golflash.info"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBJfqy-A4HPPKZuyHZN2s_kLdUlTj5CDjE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

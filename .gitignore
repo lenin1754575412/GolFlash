@@ -16,3 +16,26 @@ dist/
 *respaldo.tsx
 *.antes-*.bak
 *.backup-letras
+
+# Archivos locales y respaldos
+node_modules/
+dist/
+.expo/
+*.bak
+*.bak.*
+*.apk
+*.aab
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*service-account*.json
+credentials.json
+
+# Diagnosticos y respaldos
+diagnostico-tv.txt
+golflash-deportes.txt
+golflash-tv-diagnostico.txt
+golflash-tv-final.txt
+*.tv-backup-*

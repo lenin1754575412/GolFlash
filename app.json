@@ -6,11 +6,21 @@
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "android": {
-      "package": "com.golflash.info"
+      "package": "com.golflash.info",
+      "googleServicesFile": "./google-services.json"
     },
     "plugins": [
       "expo-font",
-      "expo-video"
-    ]
+      "expo-video",
+      "expo-image",
+      "expo-notifications",
+      "expo-status-bar"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "2ea004e7-b951-4517-94a6-3a28f16f55b5"
+      }
+    },
+    "owner": "johan132"
   }
 }

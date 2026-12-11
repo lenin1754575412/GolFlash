@@ -1,0 +1,101 @@
+﻿*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,Arial,sans-serif}
+button,a{-webkit-tap-highlight-color:transparent}
+button{font:inherit;cursor:pointer}
+a{color:inherit;text-decoration:none}
+.site{
+  --bg:#080d0a;
+  --panel:#111b14;
+  --fg:#f5f8f5;
+  --muted:#9ba99e;
+  --border:#25372a;
+  --green:#99ef45;
+  background:var(--bg);
+  color:var(--fg);
+  min-height:100vh;
+}
+.site.light{
+  --bg:#f5f8f4;
+  --panel:#ffffff;
+  --fg:#152218;
+  --muted:#536358;
+  --border:#dce6dd;
+  --green:#4e9c18;
+}
+header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:22px 6%;border-bottom:1px solid var(--border);
+}
+.brand{display:flex;align-items:center;font-size:25px;font-weight:900;letter-spacing:-1px}
+.brand svg,.brand span{color:var(--green)}
+nav{display:flex;gap:30px;font-size:14px}
+nav a:hover{color:var(--green)}
+.theme{background:var(--panel);color:var(--fg);border:1px solid var(--border);padding:12px;border-radius:12px}
+.hero{
+  min-height:650px;display:grid;grid-template-columns:1.1fr 1fr;
+  align-items:center;gap:50px;padding:80px 8%;
+  background:radial-gradient(ellipse at 80% 40%,#4b9c2028,transparent 55%);
+}
+.eyebrow{display:flex;align-items:center;gap:9px;color:var(--green);font-size:12px;letter-spacing:2px;font-weight:800}
+h1{font-size:clamp(48px,7vw,100px);line-height:.99;letter-spacing:-4px;margin:25px 0;font-weight:950}
+h1 span{color:var(--green)}
+p{color:var(--muted);line-height:1.7}
+.hero p{max-width:520px;font-size:18px}
+.download{
+  display:flex;align-items:center;justify-content:center;gap:18px;
+  background:#99ef45;color:#102008;border:0;border-radius:14px;
+  padding:19px 28px;font-weight:800;font-size:18px;margin-top:30px;
+  box-shadow:0 10px 40px #83d93222;transition:transform .2s;
+}
+.download:hover{transform:translateY(-3px)}
+.download small{display:block;font-size:12px;font-weight:500;margin-top:5px}
+.trust{display:flex;gap:18px;flex-wrap:wrap;margin-top:25px;color:var(--muted);font-size:12px}
+.trust span{display:flex;align-items:center;gap:6px}
+.visual{display:flex;justify-content:center;align-items:center}
+.phone{
+  width:290px;background:#101711;color:white;border:7px solid #354039;
+  border-radius:38px;padding:24px 16px;
+  box-shadow:0 30px 80px #0007,0 0 80px #83d93218;
+  transform:rotate(-5deg);
+}
+.phone-brand{display:flex;align-items:center;gap:8px;font-size:22px;font-weight:900;margin:12px 0 30px}
+.phone-brand svg{color:#99ef45}
+.live{display:flex;align-items:center;gap:8px;color:#99ef45;font-size:12px;font-weight:800}
+.score{border:1px solid #568c38;border-radius:16px;background:linear-gradient(135deg,#132e1e,#213b18);padding:22px 12px;margin:15px 0}
+.score small{color:#b4c9af;font-size:10px}
+.teams{display:flex;align-items:center;justify-content:space-between;margin-top:20px}
+.teams strong{font-size:36px}
+.teams svg{color:#99ef45}
+.teams span{font-size:12px}
+.phone-card{display:flex;align-items:center;gap:12px;background:#1d2920;padding:17px 12px;border-radius:12px;margin-top:12px;font-size:13px}
+.phone-card svg{color:#99ef45}
+.phone-nav{display:flex;justify-content:space-around;margin-top:30px;color:#99ef45}
+.section{padding:70px 8%}
+h2{font-size:clamp(32px,4vw,54px);letter-spacing:-2px;margin:18px 0 35px}
+.features{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+article{background:var(--panel);border:1px solid var(--border);padding:28px;border-radius:20px}
+article svg,article b{color:var(--green)}
+article h3{font-size:20px}
+article p{font-size:14px;margin-bottom:0}
+.steps b{font-size:36px}
+footer{text-align:center;padding:45px 20px;border-top:1px solid var(--border)}
+footer strong{color:var(--green);font-size:24px}
+footer small{color:var(--muted)}
+@media(max-width:800px){
+  nav{display:none}
+  .hero{grid-template-columns:1fr;padding:60px 6%;gap:55px}
+  h1{letter-spacing:-2px}
+  .features{grid-template-columns:repeat(2,1fr)}
+  .phone{transform:none}
+  .download{width:100%}
+}
+@media(max-width:480px){
+  .features{grid-template-columns:1fr}
+  .section{padding:45px 6%}
+  .hero p{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *{transition:none!important}
+}
