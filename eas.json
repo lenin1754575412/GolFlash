@@ -1,21 +1,23 @@
-{
-  "cli": {
-    "version": ">= 27.11.0",
-    "appVersionSource": "remote"
-  },
-  "build": {
-    "development": {
-      "developmentClient": true,
-      "distribution": "internal"
-    },
-    "preview": {
-      "distribution": "internal"
-    },
-    "production": {
-      "autoIncrement": true
-    }
-  },
-  "submit": {
-    "production": {}
-  }
+﻿{
+    "cli":  {
+                "version":  "\u003e= 27.11.0",
+                "appVersionSource":  "local"
+            },
+    "build":  {
+                  "development":  {
+                                      "developmentClient":  true,
+                                      "distribution":  "internal"
+                                  },
+                  "preview":  {
+                                  "distribution":  "internal"
+                              },
+                  "production":  {
+                                     "autoIncrement":  true
+                                 }
+              },
+    "submit":  {
+                   "production":  {
+
+                                  }
+               }
 }
