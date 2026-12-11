@@ -1,3 +1,4 @@
+import { TourTarget, TourOverlay } from "./FullTour";
 import SportsPro from './SportsPro';
 import ToolsCenter from './ToolsCenter';
 import LegalLinks from './LegalLinks';
@@ -29,6 +30,7 @@ const config = require('../../app.json').expo;
 type Props = {
   visible: boolean;
   onClose: () => void;
+  onTutorial: () => void;
   autoRefresh: boolean;
   onAutoRefresh: (value: boolean) => void;
 };
@@ -119,6 +121,7 @@ const translations = {
 export default function SettingsScreen({
   visible,
   onClose,
+  onTutorial,
   autoRefresh,
   onAutoRefresh,
 }: Props) {
@@ -176,6 +179,8 @@ export default function SettingsScreen({
 
   const selectedValue = selector ? pref[selector] : '';
 
+  const tourScroll = React.useRef<React.ElementRef<typeof ScrollView>>(null);
+  const tourOffset = React.useRef(0);
   function item(
     icon: keyof typeof Ionicons.glyphMap,
     title: string,
@@ -184,6 +189,7 @@ export default function SettingsScreen({
     extra?: React.ReactNode,
   ) {
     return (
+      <TourTarget id={title === t.refresh ? 'auto' : title === t.language ? 'language' : title === t.timezone ? 'zone' : title === t.appearance ? 'theme' : title === 'Ver el tutorial' ? 'repeat' : undefined}>
       <Pressable
         disabled={!action}
         onPress={action}
@@ -233,7 +239,7 @@ export default function SettingsScreen({
             size={19}
           />
         ))}
-      </Pressable>
+      </Pressable></TourTarget>
     );
   }
 
@@ -292,7 +298,7 @@ export default function SettingsScreen({
           </Text>
         </View>
 
-        <ScrollView contentContainerStyle={{
+        <ScrollView ref={tourScroll} onScroll={e=>{tourOffset.current=e.nativeEvent.contentOffset.y}} scrollEventThrottle={16} contentContainerStyle={{
           padding: 18,
           paddingBottom: 40,
         }}>
@@ -380,6 +386,17 @@ export default function SettingsScreen({
             )}
           </View>
 
+          {heading('AYUDA')}
+
+          <View style={card}>
+            {item(
+              'help-circle-outline',
+              'Ver el tutorial',
+              'Aprende a utilizar GolFlash',
+              onTutorial
+            )}
+          </View>
+
           {heading(t.information)}
 
           <View style={card}>
@@ -417,10 +434,10 @@ export default function SettingsScreen({
             )}
           </View>
         
-<LegalLinks dark={dark} />
+<TourTarget id="legal"><LegalLinks dark={dark} /></TourTarget>
 
-<ToolsCenter dark={dark} />
-<SportsPro dark={dark} />
+<TourTarget id="tools"><ToolsCenter dark={dark} /></TourTarget>
+<TourTarget id="pro"><SportsPro dark={dark} /></TourTarget>
 </ScrollView>
 
         <Modal
@@ -505,6 +522,7 @@ export default function SettingsScreen({
             </View>
           </View>
         </Modal>
+      <TourOverlay settings scroll={y=>tourScroll.current?.scrollTo({y:Math.max(0,tourOffset.current+y-100),animated:false})}/>
       </SafeAreaView>
     </Modal>
   );

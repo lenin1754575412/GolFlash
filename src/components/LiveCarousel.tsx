@@ -1,3 +1,4 @@
+import TeamBadge from './TeamBadge';
 // GOLFLASH_GLOBAL_THEME
 import { useGolTheme, gfStyle, gfColor, gfColors } from "../services/globalTheme";
 import React, {
@@ -39,34 +40,25 @@ type Props = {
 function Team({
   name,
   logo,
+  teamId,
+  source,
 }: {
   name: string;
   logo?: string;
+  teamId?: string;
+  source?: string;
 }) {
   const gfDark = useGolTheme();
 
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    setFailed(false);
-  }, [logo]);
-
   return (
     <View style={gfStyle(s.team, gfDark)}>
-      {logo && /^https:\/\//i.test(logo) && !failed ? (
-        <Image
-          source={{ uri: logo }}
-          resizeMode="contain"
-          style={gfStyle(s.logo, gfDark)}
-          onError={() => setFailed(true)}
-        />
-      ) : (
-        <Ionicons
-          name="shield-outline"
-          color={gfColor("#A8B9AD", gfDark, "text")}
-          size={44}
-        />
-      )}
+      <TeamBadge
+        url={logo}
+        name={name}
+        teamId={teamId}
+        source={source}
+        size={48}
+      />
 
       <Text
         style={gfStyle(s.teamName, gfDark)}
@@ -298,7 +290,7 @@ export default function LiveCarousel({
                       <View style={gfStyle(s.teamsRow, gfDark)}>
                         <Team
                           name={match.home}
-                          logo={match.homeLogo}
+                          logo={match.homeLogo} teamId={match.homeTeamId} source={match.source}
                         />
 
                         <View style={gfStyle(s.center, gfDark)}>
@@ -324,7 +316,7 @@ export default function LiveCarousel({
 
                         <Team
                           name={match.away}
-                          logo={match.awayLogo}
+                          logo={match.awayLogo} teamId={match.awayTeamId} source={match.source}
                         />
                       </View>
 
