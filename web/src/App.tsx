@@ -20,7 +20,7 @@ export default function App() {
   const [light, setLight] = useState(false)
   const [message, setMessage] = useState('')
 
-  async function download() {
+  async function download() { window.location.assign("https://expo.dev/artifacts/eas/7aNR41ZnbQANOX4frGMcZqA9UG4GrpDv7ON2p3hxyQw.apk"); return;
     const url = '/downloads/GolFlash.apk'
     try {
       const response = await fetch(url, { method: 'HEAD' })
@@ -142,3 +142,5 @@ export default function App() {
     </div>
   )
 }
+
+
