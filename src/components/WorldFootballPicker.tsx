@@ -130,7 +130,7 @@ export default function WorldFootballPicker({
         <View style={gfStyle({ flex: 1 }, gfDark)}>
 
           <Text style={gfStyle(s.caption, gfDark)}>
-            GOLFLASH WORLD FOOTBALL
+            COMPETICIÓN SELECCIONADA
           </Text>
 
           <Text style={gfStyle(s.title, gfDark)}>
@@ -138,7 +138,7 @@ export default function WorldFootballPicker({
           </Text>
 
           <Text style={gfStyle(s.sub, gfDark)}>
-            {catalog.length} competiciones
+            {value === 'TODAS' ? matches.length : (counts.get(value) || 0)} partidos en la fecha · Toca para cambiar
           </Text>
 
         </View>
@@ -179,7 +179,7 @@ export default function WorldFootballPicker({
               </Text>
 
               <Text style={gfStyle(s.sub, gfDark)}>
-                Futbol internacional
+                Elige una liga o torneo
               </Text>
 
             </View>

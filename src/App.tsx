@@ -19,6 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import type { Article, Match, Section } from './types';
 import { dayFromOffset, getMatches, matchDayText, matchHour, peruKey } from './services/football';
 import { getNews } from './services/news';
@@ -372,9 +373,9 @@ export default function App() {
   const visibleDay = direct ? 'DIRECTO' : offset === -1 ? 'AYER' : offset === 0 ? 'HOY' : offset === 1 ? 'MAÑANA' : matchDayText(`${matchDate}T12:00:00Z`);
 
   return (
-    <SafeAreaView style={gfStyle(styles.root, gfDark)} edges={['top', 'bottom']}>
+    <SafeAreaView style={gfStyle([styles.root, selected && { backgroundColor: '#101512' }], gfDark)} edges={['top', 'bottom']}>
       <StatusBar style={gfDark ? 'light' : 'dark'} />
-      <View style={gfStyle(styles.header, gfDark)}>
+      <View style={gfStyle([styles.header, selected && { backgroundColor: '#101512' }], gfDark)}>
         <Pressable style={gfStyle(styles.headerButton, gfDark)} onPress={() => setDrawer(true)} accessibilityLabel="Abrir menú">
           <Ionicons name="menu-outline" size={32} color={gfColor(C.white, gfDark, "text")} />
         </Pressable>
@@ -430,39 +431,62 @@ export default function App() {
             <Text style={gfStyle(styles.backLineText, gfDark)}>Volver</Text>
           </Pressable>
           <MotionView key={selected.id} style={gfStyle(styles.detailCard, gfDark)}>
+            <LinearGradient pointerEvents="none" colors={gfDark ? ['#151A16','#102820','#151A16'] : ['#FFFFFF','#E4F3E0','#FFFFFF']} start={{x:0,y:1}} end={{x:1,y:0}} style={StyleSheet.absoluteFillObject} />
             <Text style={gfStyle(styles.secondaryLabel, gfDark)}>{selected.league}</Text>
-            <Text style={gfStyle([styles.detailStatus, isLive(selected) && { color: C.red }], gfDark)}>{matchState(selected)}</Text>
+            <Text style={gfStyle([styles.detailStatus, isLive(selected) && { color: C.red }], gfDark)}>{selected.status === 'scheduled' ? 'POR COMENZAR' : matchState(selected)}</Text>
             <View style={gfStyle(styles.detailTeamsRow, gfDark)}>
-              <View style={gfStyle(styles.detailTeam, gfDark)}><Logo url={selected.homeLogo} size={56} /><Text style={gfStyle(styles.detailTeamText, gfDark)}>{selected.home}</Text></View>
-              <MotionScore style={gfStyle(styles.detailScore, gfDark)} value={scoreText(selected)} />
-              <View style={gfStyle(styles.detailTeam, gfDark)}><Logo url={selected.awayLogo} size={56} /><Text style={gfStyle(styles.detailTeamText, gfDark)}>{selected.away}</Text></View>
+              <View style={gfStyle(styles.detailTeam, gfDark)}><Logo url={selected.homeLogo} size={67} /><Text style={gfStyle(styles.detailTeamText, gfDark)}>{selected.home}</Text></View>
+              <View style={gfStyle(styles.detailScoreBox, gfDark)}><MotionScore style={gfStyle(styles.detailScore, gfDark)} value={scoreText(selected)} /></View>
+              <View style={gfStyle(styles.detailTeam, gfDark)}><Logo url={selected.awayLogo} size={67} /><Text style={gfStyle(styles.detailTeamText, gfDark)}>{selected.away}</Text></View>
             </View>
-            {selected.source === 'ESPN' ? (
-              <View style={gfStyle({ flexDirection: 'row', gap: 10, marginVertical: 12 }, gfDark)}>
-                <Pressable onPress={() => showPlayers(selected.home, selected.homeTeamId)} style={gfStyle([styles.actionButton, { flex: 1, justifyContent: 'center' }], gfDark)}><Text style={gfStyle(styles.actionLabel, gfDark)}>Jugadores local</Text></Pressable>
-                <Pressable onPress={() => showPlayers(selected.away, selected.awayTeamId)} style={gfStyle([styles.actionButton, { flex: 1, justifyContent: 'center' }], gfDark)}><Text style={gfStyle(styles.actionLabel, gfDark)}>Jugadores visitante</Text></Pressable>
+            <View style={gfStyle(styles.detailMeta, gfDark)}>
+              <View style={styles.detailMetaRow}>
+                <Ionicons name="calendar-outline" size={18} color={gfColor('#20E733', gfDark, 'text')} />
+                <Text style={gfStyle(styles.detailMetaText, gfDark)}>{matchDayText(selected.date)}</Text>
+                <Ionicons name="time-outline" size={18} color={gfColor('#20E733', gfDark, 'text')} />
+                <Text style={gfStyle(styles.detailMetaText, gfDark)}>{matchHour(selected.date)}</Text>
               </View>
-            ) : null}
-            <Text style={gfStyle(styles.dimText, gfDark)}>{matchDayText(selected.date)} · {matchHour(selected.date)} (Perú)</Text>
-            {selected.venue ? <Text style={gfStyle([styles.dimText, { marginTop: 8 }], gfDark)}>{selected.venue}</Text> : null}
+              {selected.venue ? <View style={styles.detailMetaRow}><Ionicons name="location-outline" size={20} color={gfColor('#20E733', gfDark, 'text')} /><Text style={gfStyle(styles.detailMetaText, gfDark)}>{selected.venue}</Text></View> : null}
+            </View>
+            <View style={styles.detailActions}>
+              <Pressable style={gfStyle(styles.detailOutline, gfDark)} onPress={() => toggleFavorite(selected)}>
+                <Ionicons name={favoriteIds.has(selected.id) ? 'star' : 'star-outline'} color={gfColor('#20E733', gfDark, 'text')} size={21} />
+                <Text style={gfStyle(styles.actionLabel, gfDark)}>{favoriteIds.has(selected.id) ? 'Quitar favorito' : 'Guardar favorito'}</Text>
+              </Pressable>
+              <Pressable style={gfStyle(styles.detailOutline, gfDark)} onPress={() => openPage(selected.link)}>
+                <Ionicons name="open-outline" color={gfColor('#20E733', gfDark, 'text')} size={20} />
+                <Text style={gfStyle(styles.actionLabel, gfDark)}>Ver en {selected.source}</Text>
+              </Pressable>
+            </View>
           </MotionView>
-          <View style={gfStyle(styles.detailActions, gfDark)}>
-            <Pressable style={gfStyle(styles.actionButton, gfDark)} onPress={() => toggleFavorite(selected)}>
-              <Ionicons name={favoriteIds.has(selected.id) ? 'star' : 'star-outline'} color={gfColor(C.green, gfDark, "text")} size={22} />
-              <Text style={gfStyle(styles.actionLabel, gfDark)}>{favoriteIds.has(selected.id) ? 'Quitar favorito' : 'Guardar favorito'}</Text>
-            </Pressable>
-            <Pressable style={gfStyle(styles.actionButton, gfDark)} onPress={() => openPage(selected.link)}>
-              <Ionicons name="open-outline" color={gfColor(C.green, gfDark, "text")} size={21} />
-              <Text style={gfStyle(styles.actionLabel, gfDark)}>Ver en {selected.source}</Text>
-            </Pressable>
-          </View>
           <MatchAdvanced key={"advanced-" + selected.id} match={selected} />
-<Text style={gfStyle(styles.sectionTitle, gfDark)}>Información del partido</Text>
+          {selected.source === 'ESPN' ? (
+            <View style={styles.detailActions}>
+              <Pressable onPress={() => showPlayers(selected.home, selected.homeTeamId)} style={gfStyle(styles.detailOutline, gfDark)}><Text style={gfStyle(styles.actionLabel, gfDark)}>Jugadores: {selected.home}</Text></Pressable>
+              <Pressable onPress={() => showPlayers(selected.away, selected.awayTeamId)} style={gfStyle(styles.detailOutline, gfDark)}><Text style={gfStyle(styles.actionLabel, gfDark)}>Jugadores: {selected.away}</Text></Pressable>
+            </View>
+          ) : null}
           <View style={gfStyle(styles.informationBox, gfDark)}>
-            <Text style={gfStyle(styles.infoRow, gfDark)}>Estado: {selected.statusText}</Text>
-            <Text style={gfStyle(styles.infoRow, gfDark)}>Competición: {selected.league}</Text>
-            <Text style={gfStyle(styles.infoRow, gfDark)}>Fuente: {selected.source}</Text>
-            <Text style={gfStyle([styles.dimText, { marginTop: 16 }], gfDark)}>Los eventos y estadísticas detalladas dependen de la fuente. Abre el enlace original para consultar más información.</Text>
+            <View style={gfStyle(styles.infoHeading, gfDark)}>
+              <Ionicons name="information-circle-outline" size={22} color={gfColor('#20E733', gfDark, 'text')} />
+              <Text style={gfStyle(styles.infoTitle, gfDark)}>Información del partido</Text>
+            </View>
+            {([
+              ['checkmark-circle-outline', 'Estado', selected.status === 'finished' ? 'Partido finalizado' : selected.status === 'live' ? 'En vivo' : selected.status === 'postponed' ? 'Aplazado' : 'Por comenzar'],
+              ['trophy-outline', 'Competición', selected.league],
+              ['calendar-outline', 'Fecha', matchDayText(selected.date)],
+              ['time-outline', 'Hora', matchHour(selected.date)],
+              ['location-outline', 'Estadio', selected.venue || 'No informado'],
+              ['globe-outline', 'Fuente de datos', selected.source],
+            ] as const).map(([icon, label, value]) => (
+              <View key={label} style={gfStyle(styles.infoItem, gfDark)}>
+                <Ionicons name={icon} size={19} color={gfColor('#20E733', gfDark, 'text')} />
+                <View style={{flex: 1}}>
+                  <Text style={gfStyle(styles.infoLabel, gfDark)}>{label}</Text>
+                  <Text style={gfStyle(styles.infoRow, gfDark)}>{value}</Text>
+                </View>
+              </View>
+            ))}
           </View>
         </ScrollView>
       ) : (
@@ -520,7 +544,7 @@ export default function App() {
             <View style={gfStyle(styles.daysRow, gfDark)}>
               {(['AYER', 'HOY', 'DIRECTO', 'MAÑANA'] as const).map(tab => (
                 <Pressable key={tab} onPress={() => chooseDay(tab)} style={gfStyle(styles.dayItem, gfDark)}>
-                  <Text style={gfStyle([styles.dayLabel, tabIsActive(tab) && styles.activeDayLabel], gfDark)}>{tab === 'DIRECTO' && matchDate === todayKey && !cached && !error && !loading ? 'DIRECTO (' + liveCount + ')' : tab}</Text>
+                  <Text style={gfStyle([styles.dayLabel, tabIsActive(tab) && styles.activeDayLabel], gfDark)}>{tab === 'DIRECTO' && matchDate === todayKey && !cached && !error && !loading ? 'EN VIVO (' + liveCount + ')' : tab === 'DIRECTO' ? 'EN VIVO' : tab}</Text>
                   {tabIsActive(tab) ? <View style={gfStyle(styles.dayIndicator, gfDark)} /> : null}
                 </Pressable>
               ))}
@@ -552,8 +576,8 @@ export default function App() {
             <View style={gfStyle(styles.listContent, gfDark)}>
               <View style={gfStyle(styles.headingRow, gfDark)}>
                 <View style={gfStyle(styles.flex, gfDark)}>
-                  <Text style={gfStyle(styles.listTitle, gfDark)}>{section === 'Favorito' ? 'Partidos guardados' : direct ? 'Partidos en directo' : `Partidos · ${visibleDay}`}</Text>
-                  {section !== 'Favorito' ? <Text style={gfStyle(styles.sourceText, gfDark)}>{matchDayText(`${matchDate}T12:00:00Z`)} · Fuente {source}{cached ? ' · Caché' : ''}</Text> : null}
+                  <Text style={gfStyle(styles.listTitle, gfDark)}>{section === 'Favorito' ? 'Partidos guardados' : direct ? 'Partidos en vivo' : `Partidos · ${visibleDay}`}</Text>
+                  {section !== 'Favorito' ? <Text style={gfStyle(styles.sourceText, gfDark)}>{matchDayText(`${matchDate}T12:00:00Z`)} · Fuente {source}{cached ? ' · Datos guardados' : ''}</Text> : null}
                 </View>
                 <Pressable onPress={refreshMatches} style={gfStyle(styles.refreshButton, gfDark)} accessibilityLabel="Actualizar partidos">
                   <Ionicons name="refresh-outline" color={gfColor(C.green, gfDark, "text")} size={23} />
@@ -572,25 +596,33 @@ export default function App() {
               ) : null}
               {Array.from(new Map(filtered.map(item => [item.id, item])).values()).slice(0, visibleLimit).map((match, index) => (<MotionView key={"motion-match-" + match.id} delay={Math.min(index * 12, 60)}><Pressable style={gfStyle(styles.matchCard, gfDark)} onPress={() => setSelected(match)}>
                   <View style={gfStyle(styles.matchMeta, gfDark)}>
-                    <Text numberOfLines={1} style={gfStyle(styles.matchLeague, gfDark)}>{match.league}</Text>
-                    <Text style={gfStyle([styles.matchMetaStatus, isLive(match) && { color: C.red }], gfDark)}>{matchState(match)}</Text>
+                    <Text numberOfLines={2} style={gfStyle(styles.matchLeague, gfDark)}>{match.league}</Text>
+                    <Text style={gfStyle([styles.matchMetaStatus, isLive(match) && { color: C.red }], gfDark)}>{match.status === 'finished' ? 'FINALIZADO' : match.status === 'live' ? 'EN VIVO' : match.status === 'scheduled' ? 'PROGRAMADO' : 'APLAZADO'}</Text>
                   </View>
                   <View style={gfStyle(styles.matchBody, gfDark)}>
                     <View style={gfStyle(styles.matchTeam, gfDark)}>
-                      <Logo url={match.homeLogo} size={40} />
+                      <Logo url={match.homeLogo} size={52} />
                       <Text numberOfLines={2} style={gfStyle(styles.matchTeamName, gfDark)}>{match.home}</Text>
                     </View>
                     <View style={gfStyle(styles.scoreCenter, gfDark)}>
                       <MotionScore style={gfStyle(styles.scoreText, gfDark)} value={scoreText(match)} />
-                      {isLive(match) ? <LivePulse style={gfStyle(styles.liveText, gfDark)} /> : null}
+                      <Text style={gfStyle({color: C.subtle, fontSize: 10, marginTop: 5, textAlign: 'center'}, gfDark)}>
+    {match.status === 'finished'
+        ? 'Resultado final'
+        : match.status === 'live'
+        ? (match.minute || 'En juego')
+        : match.status === 'scheduled'
+        ? 'Por comenzar'
+        : 'Aplazado'}
+</Text>
                     </View>
                     <View style={gfStyle(styles.matchTeam, gfDark)}>
-                      <Logo url={match.awayLogo} size={40} />
+                      <Logo url={match.awayLogo} size={52} />
                       <Text numberOfLines={2} style={gfStyle(styles.matchTeamName, gfDark)}>{match.away}</Text>
                     </View>
                   </View>
                   <View style={gfStyle(styles.matchFooter, gfDark)}>
-                    <Text style={gfStyle(styles.footerDate, gfDark)}>{matchDayText(match.date)} · {matchHour(match.date)} PER</Text>
+                    <Text style={gfStyle(styles.footerDate, gfDark)}>{matchDayText(match.date)} · Hora: {matchHour(match.date)}</Text>
                     <MotionPressable feedback hitSlop={12} style={gfStyle(styles.favoriteButton, gfDark)} onPress={event => { event.stopPropagation(); toggleFavorite(match); }} accessibilityLabel="Guardar como favorito">
                       <Ionicons name={favoriteIds.has(match.id) ? 'star' : 'star-outline'} size={21} color={gfColor(favoriteIds.has(match.id) ? C.green : C.subtle, gfDark, "text")} />
                     </MotionPressable>
@@ -616,7 +648,7 @@ export default function App() {
                     fontWeight: '800',
                     fontSize: 14,
                   }, gfDark)}>
-                    Ver mas partidos
+                    Ver más partidos
                   </Text>
 
                   <Text style={gfStyle({
@@ -669,7 +701,7 @@ export default function App() {
           )}
         </ScrollView>
       )}
-      <View style={gfStyle(styles.bottomBar, gfDark)}>
+      <View style={gfStyle([styles.bottomBar, selected && { backgroundColor: '#101512' }], gfDark)}>
         {NAV.map(item => (
           <Pressable key={item.label} style={gfStyle(styles.bottomItem, gfDark)} onPress={() => navigate(item.label)} accessibilityLabel={`Ir a ${item.label}`}>
             <Ionicons name={section === item.label ? item.onIcon : item.icon} color={gfColor(section === item.label ? C.green : C.subtle, gfDark, "text")} size={27} />
@@ -751,7 +783,7 @@ const styles = StyleSheet.create({
   header: { height: 68, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center' },
   headerButton: { width: 44, height: 48, alignItems: 'center', justifyContent: 'center' },
   brand: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 9, paddingLeft: 1 },
-  brandName: { fontSize: 22, color: C.white, fontWeight: '400', letterSpacing: .8 },
+  brandName: { fontSize: 22, color: C.white, fontWeight: '800', letterSpacing: .8 },
   daysRow: { height: 48, flexDirection: 'row', marginBottom: 15, paddingHorizontal: 8 },
   dayItem: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   dayLabel: { color: C.subtle, fontSize: 13.5, fontWeight: '500' },
@@ -784,7 +816,7 @@ const styles = StyleSheet.create({
   },
   matchMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 7 },
   matchLeague: { color: C.subtle, fontSize: 12, flex: 1 },
-  matchMetaStatus: { color: C.subtle, fontSize: 12, fontWeight: '600' },
+  matchMetaStatus: { color: "#20E733", fontSize: 10, fontWeight: "800", backgroundColor: "#293D24", paddingHorizontal: 8, paddingVertical: 6, borderRadius: 7 },
   matchBody: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14, marginBottom: 11 },
   matchTeam: {
     width: '34%',
@@ -810,7 +842,7 @@ const styles = StyleSheet.create({
   liveText: { color: C.red, fontWeight: '700', fontSize: 10, marginTop: 4 },
   emptyLogo: { justifyContent: 'center', alignItems: 'center' },
   matchFooter: { borderTopWidth: 1, borderTopColor: C.line, minHeight: 38, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  footerDate: { color: C.subtle, fontSize: 10.5 },
+  footerDate: { color: C.subtle, fontSize: 11, flex: 1 },
   favoriteButton: { paddingHorizontal: 6, paddingVertical: 7 },
   warningBox: { flexDirection: 'row', padding: 13, backgroundColor: '#3A3231', borderRadius: 10, marginBottom: 12, gap: 10, alignItems: 'center' },
   warningText: { color: '#E5C5C1', fontSize: 12.5, flex: 1, lineHeight: 18 },
@@ -826,22 +858,31 @@ const styles = StyleSheet.create({
   bottomText: { color: C.subtle, fontSize: 11.5 },
   bottomSelected: { color: C.green },
   contentPadding: { paddingHorizontal: 15, paddingTop: 8, paddingBottom: 24 },
-  backLine: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 13, marginBottom: 11 },
+  backLine: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingVertical: 8, marginBottom: 4 },
   backLineText: { color: C.white, fontSize: 15 },
-  detailCard: { padding: 21, paddingVertical: 30, borderRadius: 15, backgroundColor: C.card, alignItems: 'center' },
-  secondaryLabel: { color: C.subtle, fontSize: 13 },
-  detailStatus: { color: C.white, fontSize: 14, marginTop: 12, fontWeight: '700' },
-  detailTeamsRow: { flexDirection: 'row', alignItems: 'center', marginTop: 22, marginBottom: 24 },
-  detailTeam: { width: '36%', alignItems: 'center', gap: 11 },
+  detailCard: { padding: 13, paddingVertical: 15, borderRadius: 15, backgroundColor: '#151A16', alignItems: 'center', borderWidth: 1, borderColor: '#353935', overflow: 'hidden' },
+  secondaryLabel: { color: C.white, fontSize: 16, fontWeight: '700', textAlign: 'center' },
+  detailStatus: { color: '#20E733', backgroundColor: '#1B3D1A', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 5, fontSize: 12, marginTop: 10, fontWeight: '800' },
+  detailTeamsRow: { flexDirection: 'row', alignItems: 'center', marginTop: 12, marginBottom: 16, width: '100%', gap: 6 },
+  detailTeam: { flex: 1, alignItems: 'center', gap: 7 },
   detailTeamText: { color: C.white, fontSize: 14, lineHeight: 19, textAlign: 'center', fontWeight: '600' },
-  detailScore: { flex: 1, textAlign: 'center', fontSize: 26, fontWeight: '900', color: C.white },
+  detailScore: { textAlign: 'center', fontSize: 29, fontWeight: '900', color: C.white },
+  detailScoreBox: { backgroundColor: '#102820', borderColor: '#385D35', borderWidth: 1, borderRadius: 11, paddingHorizontal: 11, paddingVertical: 9 },
+  detailMeta: { width: '100%', borderTopWidth: 1, borderColor: '#353935', paddingTop: 12, gap: 10 },
+  detailMetaRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, flexWrap: 'wrap' },
+  detailMetaText: { color: C.white, fontSize: 12, textAlign: 'center' },
+  detailOutline: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: '#20A92D', borderRadius: 9, paddingHorizontal: 7, paddingVertical: 12, gap: 6 },
   dimText: { color: C.subtle, fontSize: 12, lineHeight: 19, textAlign: 'center' },
   detailActions: { flexDirection: 'row', gap: 10, marginVertical: 13 },
   actionButton: { flex: 1, backgroundColor: C.card, borderRadius: 12, padding: 14, alignItems: 'center', gap: 7 },
   actionLabel: { color: C.white, fontSize: 12, textAlign: 'center' },
   sectionTitle: { color: C.white, fontSize: 18, fontWeight: '700', marginVertical: 14 },
-  informationBox: { backgroundColor: C.card, borderRadius: 12, padding: 18 },
-  infoRow: { color: C.white, fontSize: 13, lineHeight: 27 },
+  informationBox: { backgroundColor: '#151A16', borderColor: '#353935', borderWidth: 1, borderRadius: 13, marginTop: 12, overflow: 'hidden' },
+  infoHeading: { padding: 14, borderBottomWidth: 1, borderColor: '#353935', backgroundColor: '#252525', flexDirection: 'row', alignItems: 'center', gap: 9 },
+  infoTitle: { color: C.white, fontSize: 17, fontWeight: '800', flex: 1 },
+  infoItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, marginHorizontal: 14, borderBottomWidth: 1, borderColor: '#353935' },
+  infoLabel: { color: C.subtle, fontSize: 11, marginBottom: 3 },
+  infoRow: { color: C.white, fontSize: 14, fontWeight: '600', lineHeight: 20 },
   sectionIntroduction: { color: C.subtle, marginBottom: 14, fontSize: 12.5, lineHeight: 19 },
   articleCard: { borderRadius: 13, backgroundColor: C.card, marginBottom: 14, overflow: 'hidden' },
   articleImage: { width: '100%', aspectRatio: 1.9, backgroundColor: C.raised },
@@ -874,4 +915,3 @@ const styles = StyleSheet.create({
   aboutParagraph: { fontSize: 13.5, lineHeight: 21, color: C.subtle, marginBottom: 15 },
   aboutLink: { flexDirection: 'row', gap: 7, alignItems: 'center', marginTop: 7, marginBottom: 8 },
 });
-

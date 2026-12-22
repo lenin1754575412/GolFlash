@@ -18,14 +18,14 @@ import type { Match } from '../types';
 import { jsonFetch } from '../services/football';
 
 const C = {
-  bg: '#202020',
-  card: '#343434',
-  raised: '#444444',
-  green: '#00D68F',
-  blue: '#68B5DA',
+  bg: '#101512',
+  card: '#151A16',
+  raised: '#252525',
+  green: '#20E733',
+  blue: '#FFFFFF',
   white: '#FFFFFF',
   gray: '#B9B9B9',
-  line: '#505050',
+  line: '#353935',
   yellow: '#FFD449'
 };
 
@@ -59,7 +59,25 @@ const labels: Record<string, string> = {
   tackles: 'Entradas',
   interceptions: 'Intercepciones',
   clearances: 'Despejes',
-  expectedGoals: 'Goles esperados (xG)'
+  expectedGoals: 'Goles esperados (xG)',
+  totalCrosses: 'Centros', successfulCrosses: 'Centros completados',
+  totalTackles: 'Entradas', effectiveTackles: 'Entradas exitosas',
+  totalClearance: 'Despejes', totalOffside: 'Fueras de juego',
+  shotAccuracy: 'Precisión de tiros', passAccuracy: 'Precisión de pases',
+  ballPossession: 'Posesión', totalYellowCards: 'Tarjetas amarillas',
+  totalRedCards: 'Tarjetas rojas', corners: 'Tiros de esquina',
+  totalSaves: 'Paradas', totalFouls: 'Faltas',
+  tacklePct: 'Entradas exitosas (%)', tacklePercentage: 'Entradas exitosas (%)',
+  tackleSuccessPct: 'Entradas exitosas (%)',
+  effectiveClearances: 'Despejes efectivos', effectiveClearance: 'Despejes efectivos',
+  totalClearances: 'Despejes', wonTackles: 'Entradas ganadas',
+  successfulTackles: 'Entradas ganadas', crosses: 'Centros',
+  crossPct: 'Centros precisos (%)', accurateCrosses: 'Centros completados',
+  passCompletionPct: 'Pases completados (%)', successfulPasses: 'Pases completados',
+  totalAttacks: 'Ataques', dangerousAttacks: 'Ataques peligrosos',
+  shots: 'Tiros totales', shotsOnGoal: 'Tiros a puerta',
+  goals: 'Goles', assists: 'Asistencias', penalties: 'Penaltis',
+  ownGoals: 'Autogoles'
 };
 
 function nameOf(a: any) {
@@ -79,6 +97,99 @@ function logoOf(t: any) {
 function valueOf(s: any) {
   const v = s?.displayValue ?? s?.value;
   return v == null ? '—' : String(v);
+}
+
+function readableDate(value: any) {
+  if (!value || !Number.isFinite(new Date(value).getTime())) return 'Fecha no disponible';
+  return new Date(value).toLocaleDateString('es-PE', {
+    timeZone: 'America/Lima', day: 'numeric', month: 'short', year: 'numeric'
+  });
+}
+
+function statusLabel(match: Match, competition?: any) {
+  const state = competition?.status?.type?.state;
+  if (match.status === 'postponed') return 'Aplazado';
+  if (state === 'post' || match.status === 'finished') return 'Finalizado';
+  if (state === 'in' || match.status === 'live') {
+    const clock = competition?.status?.displayClock || match.minute;
+    return clock ? 'En vivo · ' + clock : 'En vivo';
+  }
+  return 'Por comenzar';
+}
+
+function resultLabel(value: any) {
+  const result = String(value || '').toUpperCase();
+  if (['W', 'WIN', 'V', 'VICTORIA'].includes(result)) return 'Victoria';
+  if (['L', 'LOSS', 'DERROTA'].includes(result)) return 'Derrota';
+  if (['D', 'T', 'DRAW', 'TIE', 'E', 'EMPATE'].includes(result)) return 'Empate';
+  return 'Sin resultado';
+}
+
+function statIcon(title: string): keyof typeof Ionicons.glyphMap {
+  if (/posesión/i.test(title)) return 'pie-chart-outline';
+  if (/tarjeta/i.test(title)) return 'square';
+  if (/esquina|fuera de juego/i.test(title)) return 'flag-outline';
+  if (/tiro|gol/i.test(title)) return 'locate-outline';
+  if (/parada/i.test(title)) return 'hand-left-outline';
+  return 'stats-chart-outline';
+}
+
+function statLabel(key: string, fallback?: string) {
+  const normalize = (v: string) => v.toLowerCase().replace(/[^a-z0-9%]/g, '');
+  const raw = fallback || key;
+  const known = Object.entries(labels).find(([k]) => normalize(k) === normalize(key) || normalize(k) === normalize(raw));
+  const translations: Record<string,string> = {
+    'cornerkicks':'Tiros de esquina', 'fouls':'Faltas', 'possession':'Posesión',
+    'totalshots':'Tiros totales', 'shotsontarget':'Tiros a puerta',
+    'yellowcards':'Tarjetas amarillas', 'redcards':'Tarjetas rojas',
+    'offside':'Fueras de juego', 'offsides':'Fueras de juego', 'saves':'Paradas',
+    'tackle%':'Entradas exitosas (%)', 'tackles%':'Entradas exitosas (%)',
+    'tacklesuccessrate':'Entradas exitosas (%)', 'tacklepercentage':'Entradas exitosas (%)',
+    'effectiveclearances':'Despejes efectivos', 'totalclearances':'Despejes',
+    'pass%':'Precisión de pases', 'passingaccuracy':'Precisión de pases',
+    'cross%':'Centros precisos (%)', 'shot%':'Precisión de tiros',
+    'foulswon':'Faltas recibidas', 'goalkicks':'Saques de meta',
+    'throwins':'Saques de banda', 'duelswon':'Duelos ganados',
+    'dispossessed':'Pérdidas de balón', 'shotsblocked':'Tiros bloqueados',
+    'shotsoutsidebox':'Tiros desde fuera del área', 'shotsinsidebox':'Tiros dentro del área'
+  };
+  return known?.[1] || translations[normalize(raw)] || translations[normalize(key)] || null;
+}
+
+function statValue(stat: any, title: string) {
+  const value = valueOf(stat);
+  const percent = /posesión|precisión|porcentaje|%/.test(title.toLowerCase());
+  if (!percent || value === '—') return value;
+  if (value.includes('%')) return value.replace(/\s*%/, ' %');
+  const number = Number(value);
+  if (!Number.isFinite(number)) return value;
+  // ESPN publishes some success rates as fractions (0.4 = 40%).
+  const fractionalRate = /entradas exitosas|centros precisos|pases completados|precisión/.test(title.toLowerCase());
+  const converted = fractionalRate && number >= 0 && number <= 1 ? number * 100 : number;
+  return String(Math.round(converted * 100) / 100) + ' %';
+}
+
+function statNote(title: string) {
+  if (title === 'Entradas') return 'Intentos de recuperar el balón';
+  if (title === 'Entradas exitosas (%)') return 'Porcentaje de entradas que tuvieron éxito';
+  if (title === 'Despejes efectivos') return 'Balones alejados del peligro con éxito';
+  if (title === 'Despejes') return 'Veces que se alejó el balón de la zona de peligro';
+  return '';
+}
+
+function decimalOdds(value: any) {
+  if (value === null || value === undefined || value === '') return '—';
+  const raw = String(value).trim();
+  const fractional = raw.match(/^(\d+)\/(\d+)$/);
+  if (fractional && Number(fractional[2]) > 0)
+    return (1 + Number(fractional[1]) / Number(fractional[2])).toFixed(2);
+  const n = Number(raw);
+  if (Number.isFinite(n)) {
+    if (/^[+-]/.test(raw) && Math.abs(n) >= 100) return (n > 0 ? 1 + n / 100 : 1 + 100 / -n).toFixed(2);
+    if (n >= 100 || n <= -100) return (n > 0 ? 1 + n / 100 : 1 + 100 / -n).toFixed(2);
+    if (n >= 1 && n < 100) return n.toFixed(2);
+  }
+  return raw;
 }
 
 // GOLFLASH_PHOTOS_V5
@@ -798,7 +909,7 @@ function Avatar({
       width: size,
       height: size,
       borderRadius: size / 2,
-      backgroundColor: '#FFFFFF',
+      backgroundColor: 'transparent',
       overflow: 'hidden',
       alignItems: 'center',
       justifyContent: 'center'
@@ -840,7 +951,10 @@ function Card({ title, children }: any) {
 
   return (
     <View style={gfStyle(s.card, gfDark)}>
-      <Text style={gfStyle(s.cardTitle, gfDark)}>{title}</Text>
+      <View style={gfStyle(s.cardHeading, gfDark)}>
+        <Ionicons name={/estadística/i.test(title) ? 'stats-chart' : /gol/i.test(title) ? 'football-outline' : /marcador|directo/i.test(title) ? 'radio-outline' : 'information-circle-outline'} size={20} color={gfColor(C.green, gfDark, 'text')} />
+        <Text style={gfStyle(s.cardTitle, gfDark)}>{title.charAt(0).toUpperCase() + title.slice(1).toLowerCase()}</Text>
+      </View>
       <View style={gfStyle(s.cardBody, gfDark)}>{children}</View>
     </View>
   );
@@ -853,27 +967,24 @@ function Bar({ title, home, away }: {
 
   const h = parseFloat(String(home));
   const a = parseFloat(String(away));
-  const valid = Number.isFinite(h) && Number.isFinite(a);
-  const total = valid ? Math.max(0, h) + Math.max(0, a) : 0;
-
-  const hp = total > 0 ? Math.max(0, h) / total * 100 : 0;
-  const ap = total > 0 ? Math.max(0, a) / total * 100 : 0;
+  const valid = Number.isFinite(h) && Number.isFinite(a) && h >= 0 && a >= 0;
+  const total = valid ? h + a : 0;
+  const hp = total > 0 ? h / total * 100 : 0;
 
   return (
     <View style={gfStyle(s.stat, gfDark)}>
       <View style={gfStyle(s.statRow, gfDark)}>
         <Text style={gfStyle([s.statValue, { color: C.green }], gfDark)}>{home}</Text>
-        <Text style={gfStyle(s.statName, gfDark)}>{title}</Text>
-        <Text style={gfStyle([s.statValue, { color: C.blue }], gfDark)}>{away}</Text>
-      </View>
-      <View style={gfStyle(s.trackRow, gfDark)}>
-        <View style={gfStyle(s.track, gfDark)}>
-          <MotionBar percent={hp} color={gfColor(C.green, gfDark, "text")} reverse />
+        <View style={gfStyle(s.statCenter, gfDark)}>
+          <Ionicons name={statIcon(title)} size={18} color={gfColor(/amarilla/i.test(title) ? C.yellow : /roja/i.test(title) ? '#FF4545' : C.white, gfDark, 'text')} />
+          <Text style={gfStyle(s.statName, gfDark)}>{title}</Text>
         </View>
-        <View style={gfStyle(s.track, gfDark)}>
-          <MotionBar percent={ap} color={gfColor(C.blue, gfDark, "text")} />
-        </View>
+        <Text style={gfStyle([s.statValue, { color: C.white }], gfDark)}>{away}</Text>
       </View>
+      {valid ? <View style={gfStyle(s.track, gfDark)}>
+        <MotionBar percent={hp} color={gfColor(C.green, gfDark, 'text')} />
+      </View> : null}
+      {statNote(title) ? <Text style={gfStyle(s.statExplanation, gfDark)}>{statNote(title)}</Text> : null}
     </View>
   );
 }
@@ -1036,7 +1147,7 @@ function EventList({ events, title }: { events: any[]; title: string }) {
             {label.includes('roja') ? <View style={gfStyle(s.red, gfDark)} /> : null}
           </View>
         );
-      }) : <Empty message="No hay incidencias publicadas." />}
+      }) : <Text style={gfStyle(s.emptyText, gfDark)}>{/goles/i.test(title) ? 'No hay goles registrados por la fuente.' : 'No hay incidencias publicadas.'}</Text>}
     </Card>
   );
 }
@@ -1127,7 +1238,6 @@ export default function MatchAdvanced({ match }: { match: Match }) {
     setData(null);
     setStandings(null);
     setError('');
-    setTab('RESUMEN');
     setLoading(true);
 
     if (!supported) {
@@ -1235,18 +1345,29 @@ export default function MatchAdvanced({ match }: { match: Match }) {
   const statistics = () => (
     <Card title="ESTADÍSTICAS DEL PARTIDO">
       <View style={gfStyle(s.comparisonHeader, gfDark)}>
-        <Avatar uri={match.homeLogo} />
-        <Text style={gfStyle(s.muted, gfDark)}>Local / Visitante</Text>
-        <Avatar uri={match.awayLogo} />
+        <View style={gfStyle(s.compareTeam, gfDark)}>
+          <Avatar uri={match.homeLogo} size={53} />
+          <Text style={gfStyle(s.teamName, gfDark)}>{match.home}</Text>
+          <Text style={gfStyle(s.muted, gfDark)}>Local</Text>
+        </View>
+        <Text style={gfStyle(s.text, gfDark)}>VS</Text>
+        <View style={gfStyle(s.compareTeam, gfDark)}>
+          <Avatar uri={match.awayLogo} size={53} />
+          <Text style={gfStyle(s.teamName, gfDark)}>{match.away}</Text>
+          <Text style={gfStyle(s.muted, gfDark)}>Visitante</Text>
+        </View>
       </View>
-      {statNames.length ? statNames.map(key => {
+      <Text style={gfStyle(s.statExplanation, gfDark)}>Izquierda: {match.home} · Derecha: {match.away}. Las barras comparan ambos equipos.</Text>
+      {statNames.some(key => statLabel(key, hs.find(x => x.name === key)?.label || as.find(x => x.name === key)?.label)) ? statNames.map(key => {
         const h = hs.find(x => x.name === key);
         const a = as.find(x => x.name === key);
 
-        return <Bar key={key}
-          title={labels[key] || h?.label || a?.label || key}
-          home={valueOf(h)} away={valueOf(a)} />;
-      }) : <Empty message="ESPN no ha publicado estadísticas de este encuentro." />}
+        const title = statLabel(key, h?.label || a?.label);
+        if (!title) return null;
+        return <Bar key={key} title={title}
+          home={statValue(h, title)} away={statValue(a, title)} />;
+      }) : <Empty message="No hay estadísticas disponibles en español para este encuentro." />}
+      {statNames.some(key => !statLabel(key, hs.find(x => x.name === key)?.label || as.find(x => x.name === key)?.label)) ? <Text style={gfStyle(s.note, gfDark)}>Otras estadísticas de la fuente no tienen una traducción verificada.</Text> : null}
     </Card>
   );
 
@@ -1302,7 +1423,7 @@ export default function MatchAdvanced({ match }: { match: Match }) {
           <View>
             <Card title="SEGUIMIENTO DEL PARTIDO">
               <Text style={gfStyle(s.text, gfDark)}>
-                {competition?.status?.type?.description || match.statusText}
+                {statusLabel(match, competition)}
               </Text>
               <Text style={gfStyle(s.muted, gfDark)}>
                 {match.status === 'live'
@@ -1327,35 +1448,35 @@ export default function MatchAdvanced({ match }: { match: Match }) {
 
       case 'CUOTAS':
         return (
-          <Card title="CUOTAS PUBLICADAS POR LA FUENTE">
+          <Card title="CUOTAS DEL PARTIDO">
             {odds.length ? odds.map((o, i) => (
               <View style={gfStyle(s.odds, gfDark)} key={i}>
                 <Text style={gfStyle(s.text, gfDark)}>
                   {o?.provider?.name || 'Proveedor no indicado'}
                 </Text>
-                <Text style={gfStyle(s.muted, gfDark)}>
-                  {o?.details || 'Mercado no indicado'}
-                </Text>
+                <Text style={gfStyle(s.muted, gfDark)}>Resultado del partido</Text>
                 <View style={gfStyle(s.statRow, gfDark)}>
                   {[
-                    ['1', o?.moneyline?.home?.close?.odds || o?.homeTeamOdds?.moneyLine],
-                    ['X', o?.moneyline?.draw?.close?.odds || o?.drawOdds?.moneyLine],
-                    ['2', o?.moneyline?.away?.close?.odds || o?.awayTeamOdds?.moneyLine]
+                    ['Gana local', o?.moneyline?.home?.close?.odds ?? o?.homeTeamOdds?.moneyLine],
+                    ['Empate', o?.moneyline?.draw?.close?.odds ?? o?.drawOdds?.moneyLine],
+                    ['Gana visitante', o?.moneyline?.away?.close?.odds ?? o?.awayTeamOdds?.moneyLine]
                   ].map(([label, val], j) => (
                     <View style={gfStyle(s.oddsCell, gfDark)} key={j}>
                       <Text style={gfStyle(s.muted, gfDark)}>{label}</Text>
-                      <Text style={gfStyle(s.text, gfDark)}>{val == null ? '—' : String(val)}</Text>
+                      <Text style={gfStyle(s.text, gfDark)}>{decimalOdds(val)}</Text>
                     </View>
                   ))}
                 </View>
                 {o?.overUnder != null ? (
-                  <Text style={gfStyle(s.muted, gfDark)}>Total: {o.overUnder}</Text>
+                  <Text style={gfStyle(s.muted, gfDark)}>Línea de goles: {o.overUnder}</Text>
                 ) : null}
               </View>
-            )) : <Empty message="No hay cuotas publicadas para este partido." />}
-            <Text style={gfStyle(s.note, gfDark)}>
-              Información referencial. Las cuotas pueden cambiar y conservar el formato original del proveedor. +18.
-            </Text>
+            )) : <View style={gfStyle(s.empty, gfDark)}>
+              <Ionicons name="information-circle-outline" size={30} color={gfColor(C.gray, gfDark, 'text')} />
+              <Text style={gfStyle([s.text, {textAlign: 'center'}], gfDark)}>Cuotas no disponibles</Text>
+              <Text style={gfStyle([s.muted, {textAlign: 'center'}], gfDark)}>ESPN no ha publicado cuotas para este partido. No afecta el marcador ni las estadísticas.</Text>
+            </View>}
+            {odds.length > 0 ? <Text style={gfStyle(s.note, gfDark)}>Datos informativos de la fuente. El guion indica un valor no disponible. +18.</Text> : null}
           </Card>
         );
 
@@ -1381,13 +1502,26 @@ export default function MatchAdvanced({ match }: { match: Match }) {
               {arr(data?.lastFiveGames).length ? (
                 arr(data.lastFiveGames).map((team, i) => (
                   <View key={i}>
-                    <Text style={gfStyle(s.text, gfDark)}>{nameOf(team?.team)}</Text>
-                    {arr(team?.events).map((ev, j) => (
-                      <Text key={j} style={gfStyle(s.history, gfDark)}>
-                        {ev?.gameDate || ev?.date || ''} · {ev?.opponent?.displayName || ev?.opponent?.name || ''}
-                        {' '}{ev?.score || ''} {ev?.gameResult || ''}
-                      </Text>
-                    ))}
+                    <View style={gfStyle(s.teamTitle, gfDark)}>
+                      <Avatar uri={logoOf(team?.team)} size={34} />
+                      <Text style={gfStyle(s.text, gfDark)}>{nameOf(team?.team) || 'Equipo'}</Text>
+                    </View>
+                    {arr(team?.events).map((ev, j) => {
+                      const result = resultLabel(ev?.gameResult || ev?.result);
+                      const opponent = ev?.opponent?.team || ev?.opponent;
+                      const score = typeof ev?.score === 'string' || typeof ev?.score === 'number' ? String(ev.score) : '—';
+                      return <View key={j} style={gfStyle(s.eventRow, gfDark)}>
+                        <Avatar uri={logoOf(opponent)} size={34} />
+                        <View style={gfStyle({flex: 1}, gfDark)}>
+                          <Text style={gfStyle(s.text, gfDark)}>{nameOf(opponent) || 'Rival no indicado'}</Text>
+                          <Text style={gfStyle(s.muted, gfDark)}>{readableDate(ev?.gameDate || ev?.date)}</Text>
+                        </View>
+                        <View style={{alignItems:'flex-end'}}>
+                          <Text style={gfStyle(s.text, gfDark)}>{score}</Text>
+                          <Text style={gfStyle([s.muted, {color: result === 'Victoria' ? C.green : result === 'Derrota' ? '#FF6868' : C.gray}], gfDark)}>{result}</Text>
+                        </View>
+                      </View>;
+                    })}
                   </View>
                 ))
               ) : <Empty message="Historial reciente no publicado." />}
@@ -1403,8 +1537,8 @@ export default function MatchAdvanced({ match }: { match: Match }) {
                predictor?.awayTeam?.gameProjection != null ? (
                 <View>
                   <Bar title="Proyección"
-                    home={`${predictor?.homeTeam?.gameProjection ?? '—'}%`}
-                    away={`${predictor?.awayTeam?.gameProjection ?? '—'}%`} />
+                    home={predictor?.homeTeam?.gameProjection == null ? '—' : String(predictor.homeTeam.gameProjection) + ' %'}
+                    away={predictor?.awayTeam?.gameProjection == null ? '—' : String(predictor.awayTeam.gameProjection) + ' %'} />
                   <Text style={gfStyle(s.muted, gfDark)}>
                     Empate: {predictor?.homeTeam?.tie ?? predictor?.awayTeam?.tie ?? 'No publicado'}
                   </Text>
@@ -1447,17 +1581,22 @@ export default function MatchAdvanced({ match }: { match: Match }) {
         return (
           <View>
             <Card title="MARCADOR ACTUALIZADO">
-              <View style={gfStyle(s.comparisonHeader, gfDark)}>
-                <Avatar uri={match.homeLogo} size={48} />
-                <MotionScore
-  style={gfStyle(s.score, gfDark)}
-  value={String(competition?.competitors?.find((x: any) => x.homeAway === 'home')?.score ?? match.homeScore ?? '-') + ' - ' + String(competition?.competitors?.find((x: any) => x.homeAway === 'away')?.score ?? match.awayScore ?? '-')}
-/>
-                <Avatar uri={match.awayLogo} size={48} />
+              <View style={gfStyle(s.scorePanel, gfDark)}>
+                <View style={{flex: 1, gap: 10}}>
+                  {(['home', 'away'] as const).map(side => {
+                    const home = side === 'home';
+                    const score = competition?.competitors?.find((x: any) => x.homeAway === side)?.score ?? (home ? match.homeScore : match.awayScore);
+                    return <View key={side} style={gfStyle(s.scoreLine, gfDark)}>
+                      <Avatar uri={home ? match.homeLogo : match.awayLogo} size={37} />
+                      <Text style={gfStyle([s.text, {flex: 1}], gfDark)}>{home ? match.home : match.away}</Text>
+                      <MotionScore style={gfStyle(s.smallScore, gfDark)} value={match.status === 'scheduled' || match.status === 'postponed' ? '—' : String(score ?? '—')} />
+                    </View>;
+                  })}
+                </View>
+                <View style={gfStyle(s.statusPill, gfDark)}>
+                  <Text style={gfStyle(s.statusText, gfDark)}>{statusLabel(match, competition)}</Text>
+                </View>
               </View>
-              <Text style={gfStyle(s.center, gfDark)}>
-                {competition?.status?.type?.detail || match.statusText}
-              </Text>
             </Card>
             <EventList title="GOLES DEL PARTIDO"
               events={events.filter(e => eventLabel(e) === 'Gol')} />
@@ -1474,7 +1613,7 @@ export default function MatchAdvanced({ match }: { match: Match }) {
         style={gfStyle(s.tabScroll, gfDark)}
         contentContainerStyle={gfStyle(s.tabs, gfDark)}>
         {TABS.map(t => (
-          <Pressable key={t} onPress={() => setTab(t)}
+          <Pressable key={t} onPress={() => setTab(t)} accessibilityRole="tab" accessibilityState={{selected: tab === t}}
             style={gfStyle([s.tab, tab === t && s.activeTab], gfDark)}>
             <Text style={gfStyle([s.tabText, tab === t && s.activeText], gfDark)}>{t}</Text>
           </Pressable>
@@ -1515,24 +1654,35 @@ const s = StyleSheet.create({
   score: { color: C.white, fontSize: 30, fontWeight: '700' },
   tabs: { flexDirection: 'row' },
   tabScroll: { marginBottom: 12, backgroundColor: C.bg },
-  tab: { paddingHorizontal: 15, paddingVertical: 16, borderBottomWidth: 3, borderColor: 'transparent' },
+  tab: { paddingHorizontal: 12, paddingVertical: 14, borderBottomWidth: 3, borderColor: 'transparent' },
   activeTab: { borderColor: C.green },
   tabText: { color: C.gray, fontSize: 12, fontWeight: '600' },
   activeText: { color: C.white },
-  card: { backgroundColor: C.card, borderRadius: 9, marginBottom: 10, overflow: 'hidden' },
-  cardTitle: { color: C.white, fontSize: 13, fontWeight: '800', padding: 14, borderBottomWidth: 1, borderColor: C.line },
-  cardBody: { padding: 10 },
+  card: { backgroundColor: C.card, borderRadius: 13, marginBottom: 13, overflow: 'hidden', borderWidth: 1, borderColor: C.line },
+  cardHeading: { backgroundColor: C.raised, flexDirection: 'row', alignItems: 'center', gap: 9, paddingHorizontal: 13, paddingVertical: 13, borderBottomWidth: 1, borderColor: C.line },
+  cardTitle: { color: C.white, fontSize: 17, fontWeight: '800', flex: 1 },
+  cardBody: { padding: 12 },
+  compareTeam: { flex: 1, alignItems: 'center', gap: 5 },
+  teamName: { color: C.white, fontSize: 13, fontWeight: '700', textAlign: 'center' },
+  statCenter: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7 },
+  scorePanel: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  scoreLine: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  smallScore: { color: C.white, fontSize: 23, fontWeight: '800', minWidth: 25, textAlign: 'right' },
+  statusPill: { backgroundColor: '#1B3D1A', borderRadius: 9, padding: 9, maxWidth: 95 },
+  statusText: { color: C.green, fontWeight: '800', textAlign: 'center', fontSize: 12 },
+  emptyText: { color: C.gray, textAlign: 'center', paddingVertical: 12, fontSize: 13 },
   empty: { padding: 24, alignItems: 'center', gap: 9 },
   note: { color: C.gray, fontSize: 11, textAlign: 'center', lineHeight: 17, padding: 10 },
-  comparisonHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 12 },
+  comparisonHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: 1, borderColor: C.line, marginBottom: 7 },
   stat: { paddingVertical: 12 },
   statRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  statName: { color: C.white, fontSize: 13, textAlign: 'center', flex: 1 },
-  statValue: { fontSize: 16, fontWeight: '700', minWidth: 43, textAlign: 'center' },
+  statExplanation: { color: C.gray, fontSize: 11, lineHeight: 16, textAlign: 'center', marginTop: 6 },
+  statName: { color: C.white, fontSize: 13, textAlign: 'center', flexShrink: 1 },
+  statValue: { fontSize: 16, fontWeight: '700', minWidth: 47, textAlign: 'center' },
   trackRow: { flexDirection: 'row', gap: 8, marginTop: 10 },
-  track: { flex: 1, height: 6, backgroundColor: '#888888', borderRadius: 8 },
+  track: { height: 6, backgroundColor: '#888888', borderRadius: 8, marginTop: 9, overflow: 'hidden' },
   teamTitle: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12 },
-  pitch: { backgroundColor: '#353A37', borderColor: '#737B75', borderWidth: 2, overflow: 'hidden', paddingVertical: 14 },
+  pitch: { backgroundColor: '#214E2B', borderColor: '#91B48F', borderWidth: 2, overflow: 'hidden', paddingVertical: 14 },
   formationRow: { flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'center', minHeight: 78 },
   penaltyArea: { position: 'absolute', alignSelf: 'center', width: '48%', height: 70, borderWidth: 2, borderColor: '#737B75' },
   halfCircle: { position: 'absolute', alignSelf: 'center', width: 90, height: 90, borderRadius: 45, borderWidth: 2, borderColor: '#737B75' },

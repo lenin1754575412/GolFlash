@@ -1,6 +1,6 @@
 // GOLFLASH_GLOBAL_THEME
 import { useGolTheme, gfStyle, gfColor, gfColors } from "../services/globalTheme";
-import TVPlayer from './TVPlayer';
+import TVPlayer, { OfficialTVPage, type TVPlatform } from './TVPlayer';
 import React, { useState } from 'react';
 import {
   View,
@@ -8,15 +8,19 @@ import {
   Modal,
   Pressable,
   ScrollView,
-  Linking,
-  Alert,
   StyleSheet,
 } from 'react-native';
 
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-const GREEN = '#4AAE39';
+const GREEN = '#20E733';
+
+const FUTBOL_LIBRE = {
+    name: 'Fútbol Libre',
+    url: 'https://futbol-libre.com/',
+    domains: ['futbol-libre.com'],
+};
 
 const CHANNELS = [
   {
@@ -24,6 +28,7 @@ const CHANNELS = [
     name: 'FIFA+ en DAZN',
     description: 'Partidos gratuitos seleccionados',
     url: 'https://www.fifa.com/es/dazn',
+    domains: ['fifa.com', 'dazn.com'],
     color: '#164E63',
     label: 'FIFA+',
   },
@@ -32,14 +37,16 @@ const CHANNELS = [
     name: 'UEFA.tv',
     description: 'Competiciones juveniles, femeninas y futsal',
     url: 'https://www.uefa.tv/',
+    domains: ['uefa.tv', 'uefa.com'],
     color: '#1E3A8A',
     label: 'UEFA',
   },
   {
     id: 'l1max',
     name: 'L1MAX',
-    description: 'Futbol peruano - Suscripcion',
+    description: 'Fútbol peruano · requiere suscripción',
     url: 'https://www.l1max.com/es',
+    domains: ['l1max.com'],
     color: '#334155',
     label: 'L1MAX',
   },
@@ -48,14 +55,16 @@ const CHANNELS = [
     name: 'FIFA YouTube',
     description: 'Videos y transmisiones oficiales',
     url: 'https://www.youtube.com/@fifa',
+    domains: ['youtube.com'],
     color: '#B91C1C',
     label: 'YT',
   },
   {
     id: 'l1youtube',
     name: 'L1MAX YouTube',
-    description: 'Contenido oficial del futbol peruano',
+    description: 'Contenido oficial del fútbol peruano',
     url: 'https://www.youtube.com/channel/UCGVHVLD7Nzw0zdIwbVhE3vw',
+    domains: ['youtube.com'],
     color: '#166534',
     label: 'L1',
   },
@@ -66,22 +75,17 @@ export default function LiveTV() {
 
   const [visible, setVisible] = useState(false);
 
-  async function watch(url: string) {
-    try {
-      await Linking.openURL(url);
-    } catch {
-      Alert.alert(
-        'GolFlash TV',
-        'No se pudo abrir la plataforma.'
-      );
-    }
+  const [platform, setPlatform] = useState<TVPlatform | null>(null);
+  function back() {
+    if (platform) setPlatform(null);
+    else setVisible(false);
   }
 
   return (
     <>
       <Pressable
         style={gfStyle(s.banner, gfDark)}
-        onPress={() => setVisible(true)}
+        onPress={() => { setPlatform(FUTBOL_LIBRE); setVisible(true); }}
       >
         <Ionicons
           name="tv-outline"
@@ -95,7 +99,7 @@ export default function LiveTV() {
           </Text>
 
           <Text style={gfStyle(s.subtitle, gfDark)}>
-            Futbol y transmisiones deportivas
+            Fútbol y transmisiones deportivas
           </Text>
         </View>
 
@@ -109,12 +113,12 @@ export default function LiveTV() {
       <Modal
         visible={visible}
         animationType="slide"
-        onRequestClose={() => setVisible(false)}
+        onRequestClose={back}
       >
         <SafeAreaView style={gfStyle(s.root, gfDark)}>
           <View style={gfStyle(s.header, gfDark)}>
             <Pressable
-              onPress={() => setVisible(false)}
+              onPress={back}
               hitSlop={12}
             >
               <Ionicons
@@ -137,36 +141,34 @@ export default function LiveTV() {
             />
           </View>
 
-          <ScrollView
-            contentContainerStyle={gfStyle(s.content, gfDark)}
-          >
-{visible ? <TVPlayer /> : null}
-
+          {visible && platform ? <OfficialTVPage key={platform.url} platform={platform}/> : visible ? <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={gfStyle(s.content, gfDark)}>
             <View style={gfStyle(s.hero, gfDark)}>
-              <Ionicons
-                name="play-circle-outline"
-                size={65}
-                color={gfColor(GREEN, gfDark, "text")}
-              />
+    <Ionicons name="football-outline" size={55} color={gfColor(GREEN, gfDark, "text")} />
 
-              <Text style={gfStyle(s.heroTitle, gfDark)}>
-                Futbol en vivo
-              </Text>
+    <Text style={gfStyle(s.heroTitle, gfDark)}>
+        Fútbol Libre
+    </Text>
 
-              <Text style={gfStyle(s.subtitle, gfDark)}>
-                Plataformas oficiales de transmision
-              </Text>
-            </View>
+    <Pressable
+        style={gfStyle(s.channel, gfDark)}
+        onPress={() => setPlatform(FUTBOL_LIBRE)}
+    >
+        <Ionicons name="play-circle" size={28} color={gfColor(GREEN, gfDark, "text")} />
+        <Text style={gfStyle(s.channelTitle, gfDark)}>
+            Ver agenda de partidos
+        </Text>
+    </Pressable>
+</View>
 
             <Text style={gfStyle(s.section, gfDark)}>
-              PLATAFORMAS DEPORTIVAS
+              PLATAFORMAS OFICIALES
             </Text>
 
             {CHANNELS.map(channel => (
               <Pressable
                 key={channel.id}
                 style={gfStyle(s.channel, gfDark)}
-                onPress={() => watch(channel.url)}
+                onPress={() => setPlatform(channel)}
               >
                 <View style={gfStyle([
                   s.logo,
@@ -185,6 +187,7 @@ export default function LiveTV() {
                   <Text style={gfStyle(s.subtitle, gfDark)}>
                     {channel.description}
                   </Text>
+                  <Text style={gfStyle({ color: GREEN, fontSize: 11, marginTop: 4 }, gfDark)}>Abrir dentro de GolFlash</Text>
                 </View>
 
                 <Ionicons
@@ -203,16 +206,11 @@ export default function LiveTV() {
               />
 
               <Text style={gfStyle(s.noticeText, gfDark)}>
-                Las transmisiones dependen del pais,
-                los derechos deportivos y la programacion.
-                Algunas requieren una cuenta o suscripcion.
+                Las señales dependen del país y de los derechos de transmisión. Algunas plataformas necesitan una cuenta o suscripción y otras no permiten reproducción integrada.
               </Text>
             </View>
 
-            <Text style={gfStyle(s.footer, gfDark)}>
-              GOLFLASH SPORTS TV
-            </Text>
-          </ScrollView>
+          </ScrollView> : null}
         </SafeAreaView>
       </Modal>
     </>
@@ -222,7 +220,7 @@ export default function LiveTV() {
 const s = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#1F1F1F',
+    backgroundColor: '#101512',
   },
   banner: {
     flexDirection: 'row',
@@ -283,7 +281,9 @@ const s = StyleSheet.create({
   channel: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#303030',
+    backgroundColor: '#151A16',
+    borderWidth: 1,
+    borderColor: '#353935',
     padding: 16,
     borderRadius: 15,
     gap: 13,

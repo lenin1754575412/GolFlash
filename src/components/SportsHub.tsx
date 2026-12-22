@@ -40,11 +40,42 @@ import {
   matchHour,
 } from '../services/football';
 
-const GREEN = '#4AAE39';
+const GREEN = '#20E733';
 
 const FAVORITES = '@golflash/sports-favorites-v1';
 
 type IconName = keyof typeof Ionicons.glyphMap;
+
+function leagueName(name: string) {
+  return name.replace(/NCAA Men's Basketball/i, 'NCAA · Básquet universitario masculino')
+    .replace(/NCAA Women's Basketball/i, 'NCAA · Básquet universitario femenino')
+    .replace(/Men's College Basketball/i, 'Básquet universitario masculino')
+    .replace(/Women's College Basketball/i, 'Básquet universitario femenino')
+    .replace(/Women's Volleyball/i, 'Vóley femenino')
+    .replace(/Men's Volleyball/i, 'Vóley masculino');
+}
+
+function sportDetail(event: SportEvent) {
+  if (event.status === 'finished') return 'Resultado final';
+  if (event.status === 'scheduled') return 'Hora de inicio: ' + (event.date ? matchHour(event.date) : 'Por confirmar');
+  if (event.status === 'postponed') return 'Evento aplazado o cancelado';
+  const raw = String(event.detail || '').trim();
+  if (!raw) return event.status === 'live' ? 'En juego' : 'Estado no disponible';
+  if (/halftime|half time|^ht$/i.test(raw)) return 'Descanso';
+  if (/^final|full time|^ft$/i.test(raw)) return 'Resultado final';
+  const collegeMen = /mens-college-basketball/.test(event.id) || /NCAA Men's Basketball/i.test(event.league);
+  const units = event.sport === 'basketball' ? (collegeMen ? 'mitad' : 'cuarto') : event.sport === 'nfl' ? 'cuarto' : event.sport === 'tennis' || event.sport === 'volleyball' ? 'set' : event.sport === 'baseball' ? 'entrada' : event.sport === 'mma' || event.sport === 'boxing' ? 'asalto' : 'período';
+  const period = raw.match(/\b(\d+)(?:st|nd|rd|th)\b/i);
+  if (period) {
+    const clock = raw.match(/\b\d{1,2}:\d{2}\b/);
+    const stage = units === 'mitad' && period[1] === '1' ? 'Primera mitad' : units === 'mitad' && period[1] === '2' ? 'Segunda mitad' : units.charAt(0).toUpperCase() + units.slice(1) + ' ' + period[1];
+    return (clock ? 'Tiempo: ' + clock[0] + ' · ' : '') + stage;
+  }
+  const clock = raw.match(/\b\d{1,2}:\d{2}\b/);
+  if (clock && event.status === 'live') return 'Tiempo: ' + clock[0];
+  if (/overtime|^ot$/i.test(raw)) return 'Tiempo extra';
+  return event.status === 'live' ? 'En juego' : 'Estado no disponible';
+}
 
 function SportBar({
   selected,
@@ -143,11 +174,11 @@ function SportsScreen({
   const light = !useGolTheme();
 
   const C = {
-    bg: light ? '#F4F5F6' : '#1F1F1F',
-    card: light ? '#FFFFFF' : '#303030',
+    bg: light ? '#F4F5F6' : '#101512',
+    card: light ? '#FFFFFF' : '#151A16',
     text: light ? '#202020' : '#F2F2F2',
     muted: light ? '#666666' : '#ABABAB',
-    line: light ? '#DDDDDD' : '#414141',
+    line: light ? '#DDDDDD' : '#353935',
   };
 
   const request = useRef(0);
@@ -288,18 +319,18 @@ function SportsScreen({
   function status(event: SportEvent) {
     switch (event.status) {
       case 'live': return 'EN VIVO';
-      case 'finished': return 'FINAL';
+      case 'finished': return 'FINALIZADO';
       case 'postponed': return 'APLAZADO / CANCELADO';
       case 'scheduled':
-        return event.date ? matchHour(event.date) : 'PROGRAMADO';
-      default: return event.detail || 'ESTADO NO DISPONIBLE';
+        return 'PROGRAMADO';
+      default: return 'SIN ESTADO';
     }
   }
 
   const tabs = [
     { label: 'AYER', offset: -1, live: false },
     { label: 'HOY', offset: 0, live: false },
-    { label: `DIRECTO (${liveCount})`, offset: 0, live: true },
+    { label: `EN VIVO (${liveCount})`, offset: 0, live: true },
     { label: 'MAÑANA', offset: 1, live: false },
   ];
 
@@ -341,7 +372,7 @@ function SportsScreen({
           </Text>
 
           <Text style={gfStyle({ color: C.muted, fontSize: 10 }, gfDark)}>
-            SPORTS
+            DEPORTES
           </Text>
         </View>
 
@@ -455,11 +486,11 @@ function SportsScreen({
             fontSize: 12,
             marginTop: 5,
           }, gfDark)}>
-            {day.split('-').reverse().join('/')} · ESPN / TheSportsDB
+            {day.split('-').reverse().join('/')} · {visible.length} eventos
           </Text>
         </View>
 
-        <Pressable onPress={refresh}>
+        <Pressable onPress={refresh} accessibilityLabel="Actualizar resultados">
           <Ionicons
             name="refresh-outline"
             size={26}
@@ -549,9 +580,10 @@ function SportsScreen({
           return (
             <View style={gfStyle({
               backgroundColor: C.card,
-              borderRadius: 15,
+              borderRadius: 13,
+              borderWidth: 1, borderColor: C.line,
               marginBottom: 12,
-              padding: 16,
+              padding: 13,
             }, gfDark)}>
               <Pressable onPress={() =>
                 setExpanded(open ? '' : item.id)
@@ -572,7 +604,7 @@ function SportsScreen({
                     flex: 1,
                     fontSize: 12,
                   }, gfDark)}>
-                    {item.league}
+                    {leagueName(item.league)}
                   </Text>
 
                   <Text style={gfStyle({
@@ -589,11 +621,13 @@ function SportsScreen({
                   color: C.text,
                   fontWeight: '600',
                   marginTop: 13,
-                  marginBottom: 10,
+                  marginBottom: 6,
+                  fontSize: 12,
                 }, gfDark)}>
-                  {item.title}
+                  {item.participants.length === 2 ? item.participants[0].name + ' vs ' + item.participants[1].name : item.title.replace(/ at /g, ' vs ')}
                 </Text>
 
+                <Text style={gfStyle({color: C.muted, fontSize: 11, textAlign: 'right'}, gfDark)}>{item.sport === 'basketball' ? 'Puntos' : 'Marcador'}</Text>
                 {item.participants.slice(
                   0, open ? item.participants.length : 4
                 ).map((p, index) => (
@@ -630,10 +664,10 @@ function SportsScreen({
 
                     <Text style={gfStyle({
                       color: C.text,
-                      fontSize: 19,
+                      fontSize: 22,
                       fontWeight: '800',
                     }, gfDark)}>
-                      {p.score}
+                      {p.score === '-' ? '—' : p.score}
                     </Text>
 
                     {open && p.periods.length > 0 ? (
@@ -642,28 +676,24 @@ function SportsScreen({
                         fontSize: 11,
                         maxWidth: 95,
                       }, gfDark)}>
-                        {p.periods.join(' | ')}
+                        {p.periods.map((v, i) => (i + 1) + ': ' + v).join(' · ')}
                       </Text>
                     ) : null}
                   </View>
                 ))}
 
-                {item.detail ? (
-                  <Text style={gfStyle({
-                    color: C.muted,
-                    fontSize: 12,
-                    marginVertical: 7,
-                  }, gfDark)}>
-                    {item.detail}
-                  </Text>
-                ) : null}
+                <View style={gfStyle({backgroundColor: '#252525', borderRadius: 8, padding: 9, flexDirection: 'row', alignItems: 'center', gap: 7, marginVertical: 7}, gfDark)}>
+                  <Ionicons name="time-outline" size={17} color={gfColor(GREEN, gfDark, 'text')} />
+                  <Text style={gfStyle({color: C.text, fontSize: 13, fontWeight: '600', flex: 1}, gfDark)}>{sportDetail(item)}</Text>
+                </View>
+                {open && item.participants.some(p => p.periods.length > 0) ? <Text style={gfStyle({color:C.muted,fontSize:11},gfDark)}>Resultados por período en orden de juego, cuando la fuente los publica.</Text> : null}
 
                 {open && item.venue ? (
                   <Text style={gfStyle({
                     color: C.muted,
                     marginVertical: 8,
                   }, gfDark)}>
-                    Sede: {item.venue}
+                    Lugar: {item.venue}
                   </Text>
                 ) : null}
               </Pressable>
@@ -696,7 +726,7 @@ function SportsScreen({
                   </Pressable>
                 ) : null}
 
-                <Pressable onPress={() => toggleFavorite(item)}>
+                <Pressable onPress={() => toggleFavorite(item)} accessibilityLabel={favorite ? 'Quitar favorito' : 'Guardar favorito'}>
                   <Ionicons
                     name={favorite ? 'star' : 'star-outline'}
                     color={gfColor(GREEN, gfDark, "text")}
@@ -706,7 +736,7 @@ function SportsScreen({
 
                 <Pressable onPress={() =>
                   setExpanded(open ? '' : item.id)
-                }>
+                } accessibilityLabel={open ? 'Ocultar detalles' : 'Ver detalles'}>
                   <Ionicons
                     name={open
                       ? 'chevron-up'
